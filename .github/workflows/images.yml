@@ -9,16 +9,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: images-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 env:
   IMAGE_TAG: ${{ github.sha }}
   SOURCE_REVISION: ${{ github.sha }}
 
 jobs:
   verify-images:
+    concurrency:
+      group: verify-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,6 +38,9 @@ jobs:
 
   publish-images:
     needs: verify-images
+    concurrency:
+      group: publish-images-main
+      queue: max
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -51,15 +53,21 @@ jobs:
       - run: docker load --input images.tar.gz
       - name: Publish to GHCR
         env:
-          GHCR_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for component in backend frontend; do
             image="coffee-schedule-$component"
             remote="ghcr.io/$GITHUB_REPOSITORY_OWNER/$image"
             docker tag "$image:$IMAGE_TAG" "$remote:$IMAGE_TAG"
             docker push "$remote:$IMAGE_TAG"
           done
+
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$main_sha" != "$IMAGE_TAG" ]; then
+            echo "Published SHA tags. The main branch has advanced."
+            exit 0
+          fi
           for component in backend frontend; do
             image="coffee-schedule-$component"
             remote="ghcr.io/$GITHUB_REPOSITORY_OWNER/$image"
