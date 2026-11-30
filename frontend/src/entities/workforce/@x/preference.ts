@@ -1,1 +1,1 @@
-export type { Position } from '../index';
+export type { Position } from '../model/workforce';

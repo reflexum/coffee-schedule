@@ -35,12 +35,21 @@ public class ShiftTests
     }
 
     [Fact]
+    public void Create_AllowsExactly24Hours()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var shift = Shift.Create(Guid.NewGuid(), start, start.AddDays(1), Position.Barista);
+
+        Assert.Equal(TimeSpan.FromDays(1), shift.EndsAtUtc - shift.StartsAtUtc);
+    }
+
+    [Fact]
     public void Create_Exceeds24Hours_ThrowsDomainException()
     {
         var start = DateTimeOffset.UtcNow;
 
         Assert.Throws<DomainException>(() =>
-            Shift.Create(Guid.NewGuid(), start, start.AddHours(25), Position.Barista));
+            Shift.Create(Guid.NewGuid(), start, start.AddDays(1).AddTicks(1), Position.Barista));
     }
 
     [Fact]

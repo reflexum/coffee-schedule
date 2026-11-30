@@ -12,7 +12,7 @@ interface Coworker {
   shiftEndsAtUtc: string;
 }
 
-export interface MyShift {
+interface MyShift {
   shiftId: string;
   coffeeShopName: string;
   coffeeShopAddress: string;
@@ -32,7 +32,7 @@ export function dateKey(date: Date) {
   return format(date, 'yyyy-MM-dd');
 }
 
-export function shopDate(instant: Date, timeZone: string) {
+function shopDate(instant: Date, timeZone: string) {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(instant);

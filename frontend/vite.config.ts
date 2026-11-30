@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { loadEnv } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ mode }) => {
   if (mode === 'native') {
@@ -14,6 +15,7 @@ export default defineConfig(({ mode }) => {
   }
   return {
     plugins: [react()],
+    test: { include: ['tests/**/*.test.{ts,tsx}'], maxWorkers: 2 },
     build: { license: { fileName: 'licenses.txt' } },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { proxy: { '/api': 'http://127.0.0.1:5118' } },

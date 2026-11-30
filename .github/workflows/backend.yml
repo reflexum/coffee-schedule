@@ -1,0 +1,49 @@
+name: Backend
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('backend/**/*.csproj', 'backend/CoffeeSchedule.slnx', 'backend/Directory.Build.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Domain unit tests
+        run: dotnet test --no-build -c Release --filter "FullyQualifiedName~CoffeeSchedule.Tests.Domain"
+
+      - name: Integration tests
+        run: dotnet test --no-build -c Release --filter "FullyQualifiedName!~CoffeeSchedule.Tests.Domain" --logger "console;verbosity=normal"
+
+      - name: Check formatting
+        run: dotnet format --verify-no-changes --no-restore

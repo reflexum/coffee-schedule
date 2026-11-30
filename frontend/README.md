@@ -15,7 +15,20 @@ npm run dev
 
 `npm run build` проверяет TypeScript и собирает сайт в `dist/`. Для публикации разместите содержимое `dist/` на веб-сервере и направьте `/api/` с того же адреса на ASP.NET API.
 
-Для проверки мобильной вёрстки выполните `npx playwright install chromium`, затем `npm run test:mobile`. Браузерные тесты открывают планировщик с тестовым расписанием и проверяют прокрутку, кнопки и выбор даты.
+## Проверки
+
+Для локального запуска подойдёт Node.js 24 LTS. В каталоге `frontend/` установите зависимости командой `npm ci`. Те же проверки выполняет workflow Frontend в GitHub Actions.
+
+| Команда | Что проверяет |
+| --- | --- |
+| `npm run lint` | Правила ESLint для TypeScript и React Hooks, границы слоёв FSD через Steiger, неиспользуемый код и зависимости через Knip |
+| `npm run typecheck` | Типы приложения, тестов и конфигурации |
+| `npm run test:unit` | Расчёт времени смены в часовом поясе кофейни через Vitest |
+| `npm run test:integration` | Работу экрана расписания с Mantine, React Query и контролируемыми HTTP-ответами |
+| `npm run build` | Проверку типов и production-сборку |
+| `npm run test:mobile` | Мобильную вёрстку в Chromium через Playwright |
+
+`npm test` запускает обе группы Vitest вместе. Для браузерных тестов один раз установите Chromium командой `npx playwright install --with-deps chromium`. Playwright запускает отдельный сервер Vite на порту 5178.
 
 ## Android и iOS
 
