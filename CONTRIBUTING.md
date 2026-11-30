@@ -33,3 +33,18 @@
   - Одобрение PR от ревьюера (Peer Review).
 - Замечания и предложения на ревью обсуждаются непосредственно в комментариях к коду.
 - После успешного слияния PR связанная задача закрывается автоматически, а рабочая ветка удаляется.
+
+## Проверки backend
+
+Из корня репозитория выполните команды backend workflow. Нужны .NET SDK 10 и запущенный Docker.
+
+```bash
+cd backend
+dotnet restore
+dotnet build --no-restore -c Release
+dotnet test --no-build -c Release --filter "FullyQualifiedName~CoffeeSchedule.Tests.Domain"
+dotnet test --no-build -c Release --filter "FullyQualifiedName!~CoffeeSchedule.Tests.Domain" --logger "console;verbosity=normal"
+dotnet format --verify-no-changes --no-restore
+```
+
+Сборка проверяет анализаторы .NET и правила C# из `.editorconfig`. Предупреждения останавливают сборку. Доменные тесты можно запускать отдельно, им достаточно .NET SDK. Интеграции с базой поднимают PostgreSQL 17 через Testcontainers на свободном порту. Для каждого теста создаётся отдельная база с миграциями приложения. По завершении прогона контейнер удаляется вместе с базами.

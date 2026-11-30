@@ -1,0 +1,5 @@
+{
+  "entry": ["steiger.config.js", "tests/**/*.{ts,tsx}"],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "*.config.{js,ts}"],
+  "ignoreDependencies": ["@capacitor/ios"]
+}

@@ -1,6 +1,6 @@
 import type { Position } from '@/entities/workforce';
 
-export type ShiftStatus = 'Draft' | 'Published' | 'Cancelled';
+type ShiftStatus = 'Draft' | 'Published' | 'Cancelled';
 
 export interface Shift {
   id: string;

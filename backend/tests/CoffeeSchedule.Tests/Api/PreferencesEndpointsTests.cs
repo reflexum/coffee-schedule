@@ -10,19 +10,19 @@ using CoffeeSchedule.Domain.Enums;
 
 namespace CoffeeSchedule.Tests.Api;
 
-public class PreferencesEndpointsTests : IAsyncLifetime
+[Collection(nameof(PostgresFixture))]
+public class PreferencesEndpointsTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private readonly ApiTestWebApplicationFactory _factory = new();
+    private readonly ApiTestWebApplicationFactory _factory = new(postgres);
     private HttpClient _client = null!;
 
     public async Task InitializeAsync()
     {
-        await _factory.InitializeAsync();
         _client = _factory.CreateClient();
         await _factory.AuthenticateAsManagerAsync(_client);
     }

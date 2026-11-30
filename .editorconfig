@@ -14,7 +14,10 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_style_var_elsewhere = true:suggestion
 csharp_new_exception = true:suggestion
 csharp_prefer_simple_using_statement = true:suggestion
-csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_namespace_declarations = file_scoped
+dotnet_diagnostic.IDE0161.severity = error
+dotnet_diagnostic.IDE0055.severity = error
+dotnet_diagnostic.IDE0130.severity = error
 
 csharp_space_after_cast = false
 csharp_space_around_binary_operators = before_and_after
@@ -28,6 +31,10 @@ dotnet_naming_rule.interfaces_should_be_prefixed_with_i.style = prefix_interface
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
 dotnet_naming_style.prefix_interface_interface_with_i.required_prefix = I
 dotnet_naming_style.prefix_interface_interface_with_i.capitalization = pascal_case
+
+# EF scaffolds migrations with block-scoped namespaces.
+[**/Persistence/Migrations/*.cs]
+dotnet_diagnostic.IDE0161.severity = none
 
 [*.{json,yml,yaml,md}]
 indent_size = 2

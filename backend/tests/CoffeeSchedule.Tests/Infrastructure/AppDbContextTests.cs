@@ -1,31 +1,24 @@
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Infrastructure.Persistence;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeSchedule.Tests.Infrastructure;
 
-public class AppDbContextTests : IAsyncLifetime
+[Collection(nameof(PostgresFixture))]
+public class AppDbContextTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
-    private DbContextOptions<AppDbContext> _options = null!;
+    private readonly DbContextOptions<AppDbContext> _options = new DbContextOptionsBuilder<AppDbContext>()
+        .UseNpgsql(postgres.NewDatabaseConnectionString())
+        .Options;
 
     public async Task InitializeAsync()
     {
-        await _connection.OpenAsync();
-        _options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(_connection)
-            .Options;
-
         await using var context = new AppDbContext(_options);
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync()
-    {
-        await _connection.DisposeAsync();
-    }
+    public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
     public async Task CanPersistAndLoadCoffeeShopsEmployeesAndAccesses()
