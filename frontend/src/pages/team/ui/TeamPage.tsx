@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Clock3, Coffee, Plus, Search, UserRoundPlus, UsersRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '@/entities/session';
-import { type CoffeeShop, type Employee } from '@/entities/workforce';
+import { workforceQueryKeys, type CoffeeShop, type Employee } from '@/entities/workforce';
 import { ChangePasswordDialog } from '@/features/change-password';
 import { api } from '@/shared/api';
 import { EmployeeForm, ShopAccessForm, ShopForm } from './DirectoryForms';
@@ -42,7 +42,7 @@ export function TeamPage() {
     queryKey: ['shops'], queryFn: ({ signal }) => api<CoffeeShop[]>('/shops', { signal }), enabled: canView,
   });
   const employees = useQuery({
-    queryKey: ['employees'], queryFn: ({ signal }) => api<Employee[]>('/employees', { signal }), enabled: canView,
+    queryKey: workforceQueryKeys.employees, queryFn: ({ signal }) => api<Employee[]>('/employees', { signal }), enabled: canView,
   });
 
   if (!canView) return <Alert color="orange">Справочник доступен управляющему и менеджеру смены.</Alert>;
@@ -74,8 +74,10 @@ export function TeamPage() {
     setMessage(text);
     setSearch('');
     setRosterSearch('');
-    const changedLists = form?.kind === 'shop' ? ['shops'] : ['employees', 'shop-preferences', 'assignment-candidates'];
-    for (const key of changedLists) void client.invalidateQueries({ queryKey: [key] });
+    const changedLists = form?.kind === 'shop'
+      ? [['shops']]
+      : [workforceQueryKeys.employees, ['shop-preferences'], ['assignment-candidates']];
+    for (const queryKey of changedLists) void client.invalidateQueries({ queryKey });
     setForm(null);
   }
 

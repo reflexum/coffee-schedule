@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { addDays, format, isSameMonth, isSameYear, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MapPin, Phone, Users } from 'lucide-react';
-import { positionLabels } from '@/entities/workforce';
+import { positionLabels, workforceQueryKeys } from '@/entities/workforce';
 import { dateKey, loadWeek, monday, timeRange, type WeekShift } from '../model/week';
 import { ShopSchedule } from './ShopSchedule';
 import css from './schedule.module.css';
@@ -59,7 +59,7 @@ function PersonalSchedule() {
   const today = dateKey(new Date());
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
   const query = useQuery({
-    queryKey: ['my-schedule', first],
+    queryKey: [...workforceQueryKeys.schedule, 'personal', first],
     queryFn: ({ signal }) => loadWeek(week, signal),
   });
   const shifts = query.data ?? [];
