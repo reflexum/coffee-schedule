@@ -1,6 +1,6 @@
 # CoffeeSchedule
 
-Сервис составления и учёта расписания для сети кофеен: планирование смен, подача пожеланий сотрудниками, обмен сменами, учёт отработанного времени и выгрузка отчётов для бухгалтерии.
+CoffeeSchedule помогает составлять расписание для сети кофеен. Управляющий планирует и публикует смены с учётом пожеланий и занятости. Сотрудник подаёт пожелания и просматривает опубликованное расписание с телефона или компьютера.
 
 Основной способ отслеживания прогресса и задач — [Issues](https://github.com/reflexum/coffee-schedule/issues) и доска [Projects](https://github.com/orgs/reflexum/projects).  
 Правила командной разработки описаны в [CONTRIBUTING.md](CONTRIBUTING.md), шаблон для оформления изменений — в [.github/pull_request_template.md](.github/pull_request_template.md).
@@ -102,7 +102,9 @@ curl -fsS http://localhost:8080/health/ready
 - ASP.NET Core Web API (JWT Bearer, `IExceptionHandler`, `ProblemDetails`)
 - Entity Framework Core 10 + Npgsql (PostgreSQL 17)
 - FluentValidation
-- xUnit + `Microsoft.AspNetCore.Mvc.Testing`
+- React, TypeScript, Mantine и Capacitor
+- Vitest, Testing Library и Playwright
+- xUnit, `Microsoft.AspNetCore.Mvc.Testing` и Testcontainers для PostgreSQL
 - GitHub Actions (CI)
 
 ## Разработка без пересборки контейнеров
