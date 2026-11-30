@@ -1,0 +1,10 @@
+{
+  "stryker-config": {
+    "project": "CoffeeSchedule.Domain.csproj",
+    "test-case-filter": "FullyQualifiedName~CoffeeSchedule.Tests.Domain.ShiftTests",
+    "mutate": ["**/Entities/Shift.cs"],
+    "reporters": ["cleartext", "html", "json"],
+    "thresholds": { "high": 95, "low": 90, "break": 90 },
+    "concurrency": 2
+  }
+}
