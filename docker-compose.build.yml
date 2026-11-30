@@ -1,0 +1,17 @@
+services:
+  backend:
+    image: coffee-schedule-backend:${IMAGE_TAG:-dev}
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SOURCE_REVISION: ${SOURCE_REVISION:-local}
+
+  frontend:
+    image: coffee-schedule-frontend:${IMAGE_TAG:-dev}
+    pull_policy: build
+    build:
+      context: frontend
+      args:
+        SOURCE_REVISION: ${SOURCE_REVISION:-local}

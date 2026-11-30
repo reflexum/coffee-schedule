@@ -4,15 +4,34 @@ services:
     environment:
       POSTGRES_DB: coffeeschedule
       POSTGRES_USER: coffeeschedule
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffeeschedule}
-    ports:
-      - "127.0.0.1:5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U coffeeschedule"]
-      interval: 5s
-      retries: 10
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "coffeeschedule", "-d", "coffeeschedule"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: ghcr.io/reflexum/coffee-schedule-backend:${IMAGE_TAG:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Postgres: ${POSTGRES_CONNECTION_STRING:-Host=postgres;Database=coffeeschedule;Username=coffeeschedule;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}}
+      Database__MigrateOnStartup: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+
+  frontend:
+    image: ghcr.io/reflexum/coffee-schedule-frontend:${IMAGE_TAG:-latest}
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://backend:8080}
+    ports:
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"
 
 volumes:
   pgdata:
