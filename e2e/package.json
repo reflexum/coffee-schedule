@@ -1,0 +1,14 @@
+{
+  "name": "coffee-schedule-system-tests",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.18.0 || ^24.0.0 || >=26.0.0" },
+  "scripts": {
+    "test": "node run-cucumber.mjs",
+    "test:steps": "node run-cucumber.mjs --dry-run"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0",
+    "@playwright/test": "1.62.1"
+  }
+}
