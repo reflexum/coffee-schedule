@@ -33,3 +33,6 @@ appsettings.Production.local.json
 
 .DS_Store
 Thumbs.db
+
+backend/reports/mutation/
+StrykerOutput/

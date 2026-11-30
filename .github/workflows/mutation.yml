@@ -1,0 +1,49 @@
+name: Mutation testing
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: scripts/test-mutation.sh backend
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: backend-mutation-${{ github.sha }}
+          path: backend/reports/mutation/reports/
+          if-no-files-found: error
+
+  frontend-mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: scripts/test-mutation.sh frontend
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frontend-mutation-${{ github.sha }}
+          path: frontend/reports/mutation/
+          if-no-files-found: error

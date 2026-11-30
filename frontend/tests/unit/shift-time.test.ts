@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { instant } from '@/features/shift-editor/model/assignment';
+import { instant } from '@/features/shift-editor/model/shift-time';
 
 describe('время в редакторе смены', () => {
   const zone = 'Europe/Berlin';
+
+  it.each([null, '', 'not a date'])('отклоняет пустое или некорректное значение %s', (value) => {
+    expect(instant(value, zone)).toBeNull();
+  });
 
   it('переводит локальное время кофейни в UTC', () => {
     expect(instant('2026-07-14 08:15:00', zone)).toBe('2026-07-14T06:15:00.000Z');
