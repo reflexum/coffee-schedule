@@ -34,7 +34,7 @@ test('бариста выбирает точку и день на узком э�
   await page.getByRole('button', { name: /четверг, 3 декабря/i }).click();
   await expect(page.getByText('В этот день опубликованных смен нет.')).toBeVisible();
   await page.getByRole('button', { name: 'Сегодня' }).click();
-  await page.getByLabel('Кофейня', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Кофейня', exact: true }).click();
   await page.getByRole('option', { name: 'Парк' }).click();
   await expect(page.getByText('· Вы')).toBeVisible();
   await expect(page.getByText('Борис', { exact: true })).toHaveCount(0);
