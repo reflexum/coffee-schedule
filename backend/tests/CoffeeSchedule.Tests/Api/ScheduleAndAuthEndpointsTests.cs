@@ -151,6 +151,45 @@ public class ScheduleAndAuthEndpointsTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal(HttpStatusCode.Created, myPrefResp.StatusCode);
     }
 
+    [Theory]
+    [InlineData(Position.Barista)]
+    [InlineData(Position.Trainee)]
+    public async Task EmployeeShopSchedule_FollowsCurrentAffiliationsAndOnlyShowsPublishedTeam(Position role)
+    {
+        var primary = await CreateShopAsync("Сосны", "Парковая, 1");
+        var extra = await CreateShopAsync("Берег", "Речная, 2");
+        var reader = await CreateEmployeeAsync("Ирина", "ira@example.test", "+79999990001", role, primary.Id, "ReadPass123!");
+        var peer = await CreateEmployeeAsync("Анна", "anna@example.test", "+79999990002", Position.Barista, extra.Id, "PeerPass123!");
+        var colleague = await CreateEmployeeAsync("Борис", "boris@example.test", "+79999990003", Position.Barista, extra.Id, "PeerPass123!");
+        using var client = _factory.CreateClient();
+        await _factory.LoginAsAsync(client, reader.Email, "ReadPass123!");
+
+        const string period = "from=2026-12-01T21:00:00Z&to=2026-12-02T21:00:00Z";
+        var route = $"/api/v1/shops/{extra.Id}/shifts?{period}&status=Draft";
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(route)).StatusCode);
+
+        (await _managerClient.PostAsync($"/api/v1/employees/{reader.Id}/shops/{extra.Id}", null)).EnsureSuccessStatusCode();
+        var shops = await client.GetFromJsonAsync<JsonElement[]>("/api/v1/schedule/my/shops");
+        Assert.NotNull(shops);
+        Assert.Equal(new[] { primary.Id, extra.Id }, shops.Select(s => s.GetProperty("id").GetGuid()));
+
+        var start = new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero);
+        foreach (var id in new[] { peer.Id, colleague.Id })
+        {
+            var night = await CreateShiftAsync(extra.Id, start, start.AddHours(4), Position.Barista, id, null);
+            (await _managerClient.PostAsync($"/api/v1/shifts/{night.Id}/publish", null)).EnsureSuccessStatusCode();
+        }
+        var removed = await CreateShiftAsync(extra.Id, start.AddHours(5), start.AddHours(6), Position.Barista, peer.Id, null);
+        (await _managerClient.PostAsync($"/api/v1/shifts/{removed.Id}/cancel", null)).EnsureSuccessStatusCode();
+        await CreateShiftAsync(extra.Id, start.AddHours(7), start.AddHours(8), Position.Barista, peer.Id, null);
+
+        var shifts = await client.GetFromJsonAsync<ShiftResponse[]>(route, JsonOptions);
+        Assert.NotNull(shifts);
+        Assert.Equal(2, shifts.Length);
+        Assert.Equal(new[] { peer.Id, colleague.Id }.Order(), shifts.Select(s => s.AssignedEmployeeId!.Value).Order());
+        Assert.All(shifts, shift => Assert.Equal(ShiftStatus.Published, shift.Status));
+    }
+
     private async Task<CoffeeShopResponse> CreateShopAsync(string name, string address)
     {
         var resp = await _managerClient.PostAsJsonAsync(

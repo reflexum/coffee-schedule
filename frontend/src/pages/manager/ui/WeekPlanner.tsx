@@ -5,7 +5,7 @@ import { Coffee, Sprout, KeyRound, Plus } from 'lucide-react';
 import { shiftStatusLabels, type Shift } from '@/features/shift-editor';
 import { positionLabels, type Position } from '@/entities/workforce';
 import type { ShiftPreference } from '@/entities/preference';
-import { localMidnight, moveDate } from '../model/week';
+import { localMidnight, moveDate } from '@/shared/lib/calendar-week';
 import { boardRows, type PlanningSlot } from '../model/planning';
 import { DayPreferences } from './DayPreferences';
 import styles from './manager.module.css';

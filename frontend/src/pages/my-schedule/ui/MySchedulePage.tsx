@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Button, Group, Skeleton, Text, Title, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Alert, Button, Group, Skeleton, Tabs, Text, Title, UnstyledButton } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, format, isSameMonth, isSameYear, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MapPin, Phone, Users } from 'lucide-react';
 import { positionLabels } from '@/entities/workforce';
 import { dateKey, loadWeek, monday, timeRange, type WeekShift } from '../model/week';
+import { ShopSchedule } from './ShopSchedule';
 import css from './schedule.module.css';
 
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
@@ -51,7 +52,7 @@ function ShiftRow({ shift }: { shift: WeekShift }) {
   );
 }
 
-export function MySchedulePage() {
+function PersonalSchedule() {
   const [week, setWeek] = useState(() => monday(new Date()));
   const [selected, setSelected] = useState<string | null>(null);
   const first = dateKey(week);
@@ -78,7 +79,6 @@ export function MySchedulePage() {
 
   return (
     <section className={css.page}>
-      <Title order={1}>Моё расписание</Title>
       <div className={css.toolbar}>
         <h2>{weekTitle(week)}</h2>
         <Group gap={4} wrap="nowrap">
@@ -129,4 +129,18 @@ export function MySchedulePage() {
       </>}
     </section>
   );
+}
+
+export function MySchedulePage() {
+  return <section className={css.page}>
+    <Title order={1}>Расписание</Title>
+    <Tabs defaultValue="personal" keepMounted={false}>
+      <Tabs.List aria-label="Вид расписания">
+        <Tabs.Tab value="personal">Мои смены</Tabs.Tab>
+        <Tabs.Tab value="shop">График кофейни</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="personal"><PersonalSchedule /></Tabs.Panel>
+      <Tabs.Panel value="shop"><ShopSchedule /></Tabs.Panel>
+    </Tabs>
+  </section>;
 }

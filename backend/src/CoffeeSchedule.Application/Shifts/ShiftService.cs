@@ -182,9 +182,17 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         Guid coffeeShopId,
         DateTimeOffset from,
         DateTimeOffset to,
-        ShiftStatus? status = null,
+        ShiftStatus? status,
+        Guid? restrictedToEmployee,
         CancellationToken cancellationToken = default)
     {
+        var access = dbContext.EmployeeShopAccesses.Where(a =>
+            a.CoffeeShopId == coffeeShopId && a.EmployeeId == restrictedToEmployee && a.Employee.IsActive);
+        if (restrictedToEmployee.HasValue && !await access.AnyAsync(cancellationToken))
+        {
+            throw new ForbiddenException("Вы не закреплены за этой кофейней.");
+        }
+
         var shopExists = await dbContext.CoffeeShops
             .AnyAsync(x => x.Id == coffeeShopId, cancellationToken);
 
@@ -209,7 +217,11 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc);
 
-        if (status.HasValue)
+        if (restrictedToEmployee.HasValue)
+        {
+            query = query.Where(shift => shift.Status == ShiftStatus.Published && access.Any());
+        }
+        else if (status.HasValue)
         {
             query = query.Where(x => x.Status == status.Value);
         }
