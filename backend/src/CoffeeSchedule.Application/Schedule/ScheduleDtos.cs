@@ -28,3 +28,5 @@ public sealed record MyScheduleResponse(
     DateTimeOffset ToUtc,
     double TotalScheduledHours,
     IReadOnlyList<MyShiftDto> Shifts);
+
+public sealed record ScheduleShopResponse(Guid Id, string Name, string TimeZoneId);

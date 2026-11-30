@@ -11,7 +11,7 @@ import type { CoffeeShop } from '@/entities/workforce';
 import { useSession } from '@/entities/session';
 import type { ShiftPreference } from '@/entities/preference';
 import { ShiftEditor, type Shift } from '@/features/shift-editor';
-import { calendarWeek, localMidnight, moveDate, shopToday, weekLabel } from '../model/week';
+import { calendarWeek, localMidnight, moveDate, shopToday, weekLabel } from '@/shared/lib/calendar-week';
 import type { PlanningSlot } from '../model/planning';
 import { WeekPlanner } from './WeekPlanner';
 import styles from './manager.module.css';
