@@ -2,6 +2,7 @@ using CoffeeSchedule.Application.Auth;
 using CoffeeSchedule.Application.CoffeeShops;
 using CoffeeSchedule.Application.Employees;
 using CoffeeSchedule.Application.Preferences;
+using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Application.Schedule;
 using CoffeeSchedule.Application.Shifts;
 using FluentValidation;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<ShiftService>();
         services.AddScoped<ShiftAssignmentService>();
         services.AddScoped<PreferenceService>();
+        services.AddScoped<ProfileService>();
         services.AddScoped<ScheduleService>();
         return services;
     }

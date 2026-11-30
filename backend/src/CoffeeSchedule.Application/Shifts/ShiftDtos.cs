@@ -43,7 +43,7 @@ public sealed record PublishScheduleResponse(
 
 public sealed record AssignmentCandidateResponse(
     Guid EmployeeId, string FullName, Position Position,
-    IReadOnlyList<BusyShiftResponse> BusyShifts, IReadOnlyList<AssignmentPreferenceResponse> Preferences);
+    IReadOnlyList<BusyShiftResponse> BusyShifts, IReadOnlyList<AssignmentPreferenceResponse> Preferences, string? Avatar);
 
 public sealed record BusyShiftResponse(string CoffeeShopName, DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc);
 

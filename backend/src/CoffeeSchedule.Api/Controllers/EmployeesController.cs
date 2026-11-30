@@ -1,5 +1,6 @@
 using CoffeeSchedule.Application.Abstractions;
 using CoffeeSchedule.Application.Employees;
+using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -12,6 +13,7 @@ namespace CoffeeSchedule.Api.Controllers;
 [Route("api/v1/employees")]
 public sealed class EmployeesController(
     EmployeeService employeeService,
+    ProfileService profile,
     ICurrentUserService currentUserService) : ControllerBase
 {
     [HttpGet]
@@ -49,7 +51,12 @@ public sealed class EmployeesController(
         [FromBody] SetPasswordRequest request,
         CancellationToken cancellationToken)
     {
-        if (currentUserService.EmployeeId != employeeId && currentUserService.Position != Position.Manager)
+        if (currentUserService.EmployeeId == employeeId)
+        {
+            await profile.ChangePasswordAsync(request.CurrentPassword, request.Password, cancellationToken);
+            return NoContent();
+        }
+        if (currentUserService.Position != Position.Manager)
         {
             throw new ForbiddenException("Сменить пароль другого сотрудника может только управляющий.");
         }

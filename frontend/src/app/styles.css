@@ -52,11 +52,12 @@ button, input, select, textarea { font: inherit; }
 .workspace-link:hover { color: var(--forest); background: #eff2eb; }
 .workspace-link.selected { color: var(--forest); background: var(--accent-light); font-weight: 740; }
 .profile { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding-top: 18px; }
-.profile > div { min-width: 0; flex: 1; }
+.account-link { min-width: 0; flex: 1; display: flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--ink); text-decoration: none; border-radius: .5rem; }
+.account-link:hover, .account-link[aria-current="page"] { color: var(--forest); background: var(--accent-light); }
+.account-caption { min-width: 0; }
 .profile b, .profile small { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .profile b { font-size: 13px; }
 .profile small { color: var(--secondary); font-size: 12px; }
-.profile-initials { background: var(--accent-light); color: var(--forest); border-radius: 50%; height: 36px; width: 36px; display: grid; place-items: center; font-weight: 730; font-size: 12px; }
 .workspace-main { margin-left: var(--rail); min-width: 0; padding: clamp(24px, 3.2vw, 54px); }
 .workspace-mobile-head, .workspace-tabs { display: none; }
 @media (width < 64em), not (pointer: fine) {
@@ -91,7 +92,8 @@ button, input, select, textarea { font: inherit; }
     border-bottom: 1px solid var(--line);
   }
   .mobile-account { display: flex; align-items: center; min-width: 0; gap: 5px; }
-  .mobile-account > span { max-width: 19vw; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-account .account-caption { display: none; }
+  .mobile-account .account-link { min-width: 44px; justify-content: center; }
   .mobile-account button { width: 44px; height: 44px; flex: none; }
   .workspace-tabs {
     display: flex;
@@ -112,4 +114,3 @@ button, input, select, textarea { font: inherit; }
   .workspace-tabs .workspace-link { flex-direction: row; justify-content: center; gap: 8px; padding-block: 3px; }
   .login-cover { min-height: 80px; padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right)); }
 }
-@media (max-width: 370px) { .mobile-account > span { display: none; } }
