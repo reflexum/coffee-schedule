@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Group, Modal, PasswordInput, Stack, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { confirmPassword, validateNewPassword } from '../model/password';
 import { api } from '@/shared/api';
 
 interface Props {
@@ -16,8 +17,8 @@ export function ChangePasswordDialog({ employeeId, fullName, onClose }: Props) {
   const form = useForm({
     initialValues: { password: '', confirmation: '' },
     validate: {
-      password: value => value.length < 8 || !value.trim() ? 'Введите пароль длиной от 8 символов' : null,
-      confirmation: (value, fields) => value !== fields.password || !value ? 'Пароли должны совпадать' : null,
+      password: validateNewPassword,
+      confirmation: (value, fields) => confirmPassword(value, fields.password),
     },
   });
 

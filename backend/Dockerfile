@@ -6,9 +6,9 @@ COPY backend/src/CoffeeSchedule.Api/*.csproj src/CoffeeSchedule.Api/
 COPY backend/src/CoffeeSchedule.Application/*.csproj src/CoffeeSchedule.Application/
 COPY backend/src/CoffeeSchedule.Domain/*.csproj src/CoffeeSchedule.Domain/
 COPY backend/src/CoffeeSchedule.Infrastructure/*.csproj src/CoffeeSchedule.Infrastructure/
-RUN dotnet restore src/CoffeeSchedule.Api
+RUN dotnet restore src/CoffeeSchedule.Api --use-current-runtime
 COPY backend/src/ src/
-RUN dotnet publish src/CoffeeSchedule.Api -c Release --no-restore -p:UseAppHost=false -o /out
+RUN dotnet publish src/CoffeeSchedule.Api -c Release --use-current-runtime --no-self-contained --no-restore -p:UseAppHost=false -o /out
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine-extra@sha256:637d05adda7e5bd9e5ee940e75ac14da9e3970518de22af748a515a1512b3c77
 ARG SOURCE_REVISION=local

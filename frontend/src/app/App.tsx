@@ -11,6 +11,7 @@ import { ApiError, configureApiSession } from '@/shared/api';
 const ManagerPage = lazy(() => import('@/pages/manager').then(m => ({ default: m.ManagerPage })));
 const MySchedulePage = lazy(() => import('@/pages/my-schedule').then(m => ({ default: m.MySchedulePage })));
 const PreferencesPage = lazy(() => import('@/pages/preferences').then(m => ({ default: m.PreferencesPage })));
+const ProfilePage = lazy(() => import('@/pages/profile').then(m => ({ default: m.ProfilePage })));
 const TeamPage = lazy(() => import('@/pages/team').then(m => ({ default: m.TeamPage })));
 
 const client = new QueryClient({
@@ -63,6 +64,7 @@ function WorkspaceRoutes() {
   return <Workspace session={session} logout={logout}>
     <Suspense fallback={<Loader size="sm" aria-label="Загрузка раздела" />}>
       <Routes>
+        <Route path="/profile" element={<ProfilePage session={session} />} />
         <Route path="/schedule" element={<MySchedulePage />} />
         {!canPlan && <Route path="/preferences" element={<PreferencesPage />} />}
         {canPlan && <>

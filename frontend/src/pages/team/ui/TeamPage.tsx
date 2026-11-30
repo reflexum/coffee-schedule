@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Clock3, Coffee, Plus, Search, UserRoundPlus, UsersRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useSession } from '@/entities/session';
 import { type CoffeeShop, type Employee } from '@/entities/workforce';
 import { ChangePasswordDialog } from '@/features/change-password';
@@ -27,6 +28,7 @@ function DirectoryError({ title, message, retry }: { title: string; message: str
 
 export function TeamPage() {
   const session = useSession();
+  const navigate = useNavigate();
   const canManage = session?.position === 'Manager';
   const canView = canManage || session?.position === 'ShiftLead';
   const client = useQueryClient();
@@ -126,7 +128,10 @@ export function TeamPage() {
         onNewEmployee={() => setForm({ kind: 'employee', primaryShopId: activeGroup.shop?.id })}
         onAddExisting={() => activeGroup.shop && setForm({ kind: 'addExisting', shop: activeGroup.shop })}
         onGrant={employee => setForm({ kind: 'shopAccess', employee })}
-        onPassword={employee => setForm({ kind: 'password', employee })} />}
+        onPassword={employee => {
+          if (employee.id === session?.employeeId) void navigate('/profile');
+          else setForm({ kind: 'password', employee });
+        }} />}
       {canManage && form?.kind === 'employee' && <EmployeeForm shops={allShops} initialShopId={form.primaryShopId}
         onClose={() => setForm(null)} onSaved={saved} />}
       {canManage && form?.kind === 'shop' && <ShopForm onClose={() => setForm(null)} onSaved={saved} />}
