@@ -6,7 +6,7 @@ import { format, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSession } from '@/entities/session';
-import { positionLabels, type CoffeeShop, type Position } from '@/entities/workforce';
+import { positionLabels, workforceQueryKeys, type CoffeeShop, type Position } from '@/entities/workforce';
 import { api } from '@/shared/api';
 import { calendarWeek, localMidnight, moveDate, shopToday, weekLabel } from '@/shared/lib/calendar-week';
 import { compactLayoutQuery } from '@/shared/lib/layout';
@@ -41,7 +41,7 @@ function PublishedWeek({ shop, employeeId }: { shop: ScheduleShop; employeeId: s
   const from = localMidnight(days[0], zone);
   const to = localMidnight(moveDate(days[6], 1), zone);
   const shifts = useQuery({
-    queryKey: ['published-shop-week', employeeId, shop.id, from, to],
+    queryKey: [...workforceQueryKeys.schedule, 'published-shop-week', employeeId, shop.id, from, to],
     queryFn: ({ signal }) => api<PublishedShift[]>(
       `/shops/${shop.id}/shifts?${new URLSearchParams({ from, to, status: 'Published' })}`, { signal }),
   });
@@ -104,7 +104,7 @@ export function ShopSchedule() {
   const employeeId = useSession()?.employeeId ?? '';
   const [shopId, setShopId] = useState<string | null>(null);
   const shops = useQuery({
-    queryKey: ['my-schedule-shops', employeeId],
+    queryKey: [...workforceQueryKeys.employees, employeeId, 'shops'],
     queryFn: ({ signal }) => api<ScheduleShop[]>('/schedule/my/shops', { signal }),
   });
   if (shops.isPending) return <Skeleton mt="md" height={60} aria-label="Загрузка кофеен" />;
