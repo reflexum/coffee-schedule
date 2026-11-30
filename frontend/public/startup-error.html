@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CoffeeSchedule</title>
+    <style>
+      body { margin: 0; background: #f7f7f1; color: #1b2923; font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 28rem; margin: 12vh auto; padding: 0 1.5rem; }
+      h1 { line-height: 1.15; }
+      a { color: #245643; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong>CoffeeSchedule</strong>
+      <h1 id="title">Не удалось открыть приложение</h1>
+      <p id="message">Закройте CoffeeSchedule и откройте ещё раз.</p>
+      <a id="update" hidden href="https://play.google.com/store/apps/details?id=com.google.android.webview">Открыть Android System WebView в Google Play</a>
+    </main>
+    <script>
+      var version = /Chrome\/(\d+)/.exec(navigator.userAgent);
+      if (/Android/.test(navigator.userAgent) && version && Number(version[1]) < 111) {
+        document.getElementById('title').textContent = 'Обновите WebView';
+        document.getElementById('message').textContent = 'Для расписания нужна новая версия Android System WebView. Обновите WebView или Google Chrome, затем снова откройте CoffeeSchedule.';
+        document.getElementById('update').hidden = false;
+      }
+    </script>
+  </body>
+</html>

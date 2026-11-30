@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T10:00:00Z'));
+  await page.addInitScript(() => {
+    sessionStorage.setItem('coffee-schedule.session', JSON.stringify({
+      accessToken: 'layout-test', employeeId: 'manager', fullName: 'Марина', position: 'Manager',
+    }));
+  });
+  const shop = {
+    id: 'shore', name: 'Берег', address: 'Набережная, 8', timeZoneId: 'UTC',
+    openingTime: '08:00:00', closingTime: '20:00:00', isActive: true,
+  };
+  const shifts = Array.from({ length: 8 }, (_, i) => ({
+    id: 'shift-' + i, coffeeShopId: shop.id, coffeeShopName: shop.name,
+    requiredPosition: 'Barista', assignedEmployeeId: 'employee-' + i, assignedEmployeeName: 'Бариста ' + i,
+    startsAtUtc: '2026-12-01T08:00:00Z', endsAtUtc: '2026-12-01T14:00:00Z',
+    status: 'Published', notes: null,
+  }));
+  await page.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: path.endsWith('/shops') ? [shop] : path.endsWith('/shifts') ? shifts : [] });
+  });
+});
+
+test('подпись кнопки новой смены помещается на узком экране', async ({ page }) => {
+  await page.setViewportSize({ width: 411, height: 823 });
+  await page.goto('/#/planner');
+  const label = page.getByRole('button', { name: 'Новая смена', exact: true }).getByText('Новая смена');
+  await expect(label).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('нижняя навигация оставляет смену доступной для касания после прокрутки', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto('/#/planner');
+  const shift = page.getByRole('button', { name: /^Бариста 5,/ });
+  await expect(shift).toBeAttached();
+  await shift.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  expect(await shift.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
+  const top = await shift.evaluate(el => el.getBoundingClientRect().top);
+  await shift.tap();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Закрыть редактор смены' }).tap();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(await shift.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(top, 0);
+});
+
+test('в низком окне можно подтвердить дату выше системной панели и вернуться в смену', async ({ page, context }) => {
+  await page.setViewportSize({ width: 640, height: 320 });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 28, bottom: 24 } });
+  await page.goto('/#/planner');
+  await page.getByRole('button', { name: 'Новая смена', exact: true }).tap();
+  await page.getByRole('button', { name: 'Начало смены' }).tap();
+  const confirm = page.getByRole('button', { name: 'Подтвердить дату и время' });
+  await confirm.scrollIntoViewIfNeeded();
+  expect(await confirm.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(320 - 24);
+  await confirm.tap({ timeout: 5000 });
+  await expect(confirm).toBeHidden();
+  await page.getByRole('button', { name: 'Окончание смены' }).tap();
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Закрыть редактор смены' })).toBeVisible();
+});

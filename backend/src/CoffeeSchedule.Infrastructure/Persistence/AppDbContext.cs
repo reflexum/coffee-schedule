@@ -1,0 +1,84 @@
+using System.Globalization;
+using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Domain.Entities;
+using CoffeeSchedule.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql;
+
+namespace CoffeeSchedule.Infrastructure.Persistence;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : DbContext(options), IAppDbContext
+{
+    public DbSet<CoffeeShop> CoffeeShops => Set<CoffeeShop>();
+
+    public DbSet<Employee> Employees => Set<Employee>();
+
+    public DbSet<EmployeeShopAccess> EmployeeShopAccesses => Set<EmployeeShopAccess>();
+
+    public DbSet<Shift> Shifts => Set<Shift>();
+
+    public DbSet<ShiftPreference> ShiftPreferences => Set<ShiftPreference>();
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_shifts_employee_overlap" })
+            {
+                throw new ConflictException("Сотрудник уже назначен на пересекающуюся смену. Обновите список сотрудников.");
+            }
+            catch (Exception ex) when (attempt == 0 && Database.CurrentTransaction is null &&
+                ex.GetBaseException() is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected } &&
+                ChangeTracker.Entries<Shift>().Any(e => e.State is EntityState.Added or EntityState.Modified))
+            {
+                // Simultaneous GiST exclusion checks can deadlock. PostgreSQL rolled back
+                // this save, so retry once to check against the winning transaction.
+            }
+        }
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            ApplySqliteDateTimeOffsetConverters(modelBuilder);
+        }
+    }
+
+    private static void ApplySqliteDateTimeOffsetConverters(ModelBuilder modelBuilder)
+    {
+        var converter = new ValueConverter<DateTimeOffset, string>(
+            v => v.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
+            v => DateTimeOffset.Parse(v, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
+
+        var nullableConverter = new ValueConverter<DateTimeOffset?, string?>(
+            v => v.HasValue ? v.Value.UtcDateTime.ToString("O", CultureInfo.InvariantCulture) : null,
+            v => string.IsNullOrEmpty(v)
+                ? null
+                : DateTimeOffset.Parse(v, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTimeOffset))
+                {
+                    property.SetValueConverter(converter);
+                }
+                else if (property.ClrType == typeof(DateTimeOffset?))
+                {
+                    property.SetValueConverter(nullableConverter);
+                }
+            }
+        }
+    }
+}
