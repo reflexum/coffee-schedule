@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
@@ -27,7 +28,7 @@ public sealed class ShiftAssignmentService(IAppDbContext dbContext)
         var positions = Enum.GetValues<Position>().Where(p => Shift.IsPositionCompatible(p, requiredPosition)).ToArray();
         var employees = await dbContext.EmployeeShopAccesses
             .Where(access => access.CoffeeShopId == shopId && access.Employee.IsActive && positions.Contains(access.Employee.Position))
-            .Select(access => new { access.EmployeeId, access.Employee.FullName, access.Employee.Position })
+            .Select(access => new { access.EmployeeId, access.Employee.FullName, access.Employee.Position, access.Employee.AvatarJpeg })
             .OrderBy(employee => employee.FullName)
             .ThenBy(employee => employee.EmployeeId)
             .ToListAsync(cancellationToken);
@@ -50,7 +51,7 @@ public sealed class ShiftAssignmentService(IAppDbContext dbContext)
             new AssignmentPreferenceResponse(p.Date, p.StartTime, p.EndTime, p.Type, p.Comment));
 
         return employees.Select(e => new AssignmentCandidateResponse(e.EmployeeId, e.FullName, e.Position,
-            busyByEmployee[e.EmployeeId].ToList(), preferencesByEmployee[e.EmployeeId].ToList())).ToList();
+            busyByEmployee[e.EmployeeId].ToList(), preferencesByEmployee[e.EmployeeId].ToList(), EmployeeAvatar.ToDataUrl(e.AvatarJpeg))).ToList();
     }
 
     internal async Task<Employee> ValidateEmployeeAssignmentAsync(

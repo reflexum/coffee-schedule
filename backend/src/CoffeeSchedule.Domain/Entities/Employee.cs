@@ -43,6 +43,8 @@ public sealed class Employee
 
     public Position Position { get; private set; }
 
+    public byte[]? AvatarJpeg { get; private set; }
+
     public string? PasswordHash { get; private set; }
 
     public Guid? PrimaryCoffeeShopId { get; private set; }
@@ -95,9 +97,13 @@ public sealed class Employee
         return employee;
     }
 
+    public void Rename(string fullName) => FullName = ValidateFullName(fullName);
+
+    public void SetAvatar(byte[] jpeg) => AvatarJpeg = jpeg;
+
     public void UpdateProfile(string fullName, string phone)
     {
-        FullName = ValidateFullName(fullName);
+        Rename(fullName);
         Phone = ValidateAndNormalizePhone(phone);
     }
 

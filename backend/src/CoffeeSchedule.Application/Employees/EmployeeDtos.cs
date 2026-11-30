@@ -11,7 +11,7 @@ public sealed record CreateEmployeeRequest(
     Guid? PrimaryCoffeeShopId,
     string? Password = null);
 
-public sealed record SetPasswordRequest(string Password);
+public sealed record SetPasswordRequest(string Password, string? CurrentPassword = null);
 
 public sealed record EmployeeResponse(
     Guid Id,

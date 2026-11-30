@@ -3,6 +3,7 @@ import { CalendarCheck2, CalendarOff, Clock3 } from 'lucide-react';
 import { formatInTimeZone } from 'date-fns-tz';
 import { ru } from 'date-fns/locale';
 import { positionLabels } from '@/entities/workforce';
+import { EmployeeAvatar } from '@/shared/ui';
 import type { AssignmentCandidate, CandidatePreference } from '../model/assignment';
 import styles from './editor.module.css';
 
@@ -48,6 +49,7 @@ export function CandidatePicker({ candidates, selected, zone, disabled, allowUna
       return <label key={person.employeeId} className={styles.person} data-selected={checked || undefined} data-busy={busy || undefined}>
         <Radio name="assigned-employee" checked={checked} disabled={busy || disabled}
           aria-label={person.fullName} aria-describedby={'availability-' + person.employeeId} onChange={() => { if (!busy) onSelect(person.employeeId); }} />
+        <EmployeeAvatar name={person.fullName} photo={person.avatar} size={32} />
         <span className={styles.personBody} id={'availability-' + person.employeeId}>
           <strong>{person.fullName}</strong>
           <span className={styles.role}>{positionLabels[person.position]}</span>

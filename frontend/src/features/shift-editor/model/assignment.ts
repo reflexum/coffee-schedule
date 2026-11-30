@@ -8,6 +8,7 @@ export type CandidatePreference = Pick<ShiftPreference, 'date' | 'type' | 'start
 export interface AssignmentCandidate {
   employeeId: string;
   fullName: string;
+  avatar?: string | null;
   position: Position;
   busyShifts: { coffeeShopName: string; startsAtUtc: string; endsAtUtc: string }[];
   preferences: CandidatePreference[];
