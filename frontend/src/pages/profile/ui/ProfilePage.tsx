@@ -6,6 +6,7 @@ import { getSession, myProfileQuery, setSession, type MyProfile, type Session } 
 import { positionLabels } from '@/entities/workforce';
 import { api } from '@/shared/api';
 import { EmployeeAvatar } from '@/shared/ui';
+import { confirmPassword, validateNewPassword } from '@/features/change-password';
 import { makeAvatar, photoFormats } from '../model/avatar';
 
 function PasswordForm() {
@@ -13,8 +14,8 @@ function PasswordForm() {
     initialValues: { currentPassword: '', newPassword: '', confirmation: '' },
     validate: {
       currentPassword: value => value ? null : 'Введите текущий пароль',
-      newPassword: value => value.length >= 8 && value.trim() ? null : 'Введите пароль длиной от 8 символов',
-      confirmation: (value, fields) => value && value === fields.newPassword ? null : 'Пароли должны совпадать',
+      newPassword: validateNewPassword,
+      confirmation: (value, fields) => confirmPassword(value, fields.newPassword),
     },
   });
   const password = useMutation({
