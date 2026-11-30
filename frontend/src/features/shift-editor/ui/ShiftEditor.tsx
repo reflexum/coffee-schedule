@@ -3,7 +3,7 @@ import { Alert, Button, Drawer, Group, Loader, Modal, Select, Text, Textarea } f
 import { useMediaQuery } from '@mantine/hooks';
 import { DateTimePicker } from '@mantine/dates';
 import { useForm } from '@mantine/form';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { CalendarDays } from 'lucide-react';
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
@@ -41,7 +41,6 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
   const [error, setError] = useState('');
   const compact = useMediaQuery(compactLayoutQuery);
   const shortViewport = useMediaQuery('(max-height: 34em)');
-  const client = useQueryClient();
   const readOnly = shift?.status === 'Cancelled';
   const isPublished = shift?.status === 'Published';
   const form = useForm({
@@ -88,11 +87,6 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
     form.setFieldValue(field, value);
   }
 
-  function changed(message: string, warnings?: string[] | null) {
-    void client.invalidateQueries({ queryKey: ['assignment-candidates'] });
-    onChanged(message, warnings);
-  }
-
   async function save() {
     if (!canSave) return;
     setPending('save');
@@ -105,7 +99,7 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
           requiredPosition, assignedEmployeeId: employeeId || null, notes: form.values.notes.trim() || null,
         }),
       });
-      changed(shift ? 'Изменения сохранены' : 'Черновик смены создан', saved.warnings);
+      onChanged(shift ? 'Изменения сохранены' : 'Черновик смены создан', saved.warnings);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить смену.');
       if (reason instanceof ApiError && [409, 422].includes(reason.status)) void query.refetch();
@@ -120,7 +114,7 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
     setError('');
     try {
       await api<Shift>('/shifts/' + shift.id + '/' + action, { method: 'POST' });
-      changed(action === 'publish' ? 'Смена опубликована' : 'Смена отменена');
+      onChanged(action === 'publish' ? 'Смена опубликована' : 'Смена отменена');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось изменить статус смены.');
     } finally {

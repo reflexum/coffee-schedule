@@ -1,1 +1,1 @@
-export { positionLabels, type Position, type CoffeeShop, type Employee } from './model/workforce';
+export { positionLabels, workforceQueryKeys, type Position, type CoffeeShop, type Employee } from './model/workforce';

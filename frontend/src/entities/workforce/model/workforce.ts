@@ -1,3 +1,8 @@
+export const workforceQueryKeys = {
+  schedule: ['my-schedule'],
+  employees: ['employees'],
+} as const;
+
 export const positionLabels = {
   Manager: 'Управляющий',
   ShiftLead: 'Менеджер смены',

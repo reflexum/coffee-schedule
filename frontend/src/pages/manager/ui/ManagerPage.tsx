@@ -7,7 +7,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { CalendarDays, ChevronLeft, ChevronRight, MessageSquareText, Plus, Send, Store } from 'lucide-react';
 import { api } from '@/shared/api';
 import { readableTimeZone } from '@/shared/lib/time-zone';
-import type { CoffeeShop } from '@/entities/workforce';
+import { workforceQueryKeys, type CoffeeShop } from '@/entities/workforce';
 import { useSession } from '@/entities/session';
 import type { ShiftPreference } from '@/entities/preference';
 import { ShiftEditor, type Shift } from '@/features/shift-editor';
@@ -53,7 +53,9 @@ export function ManagerPage() {
     setEditor(null);
     setConfirmation(false);
     setNotice({ message, warnings });
-    for (const key of ['shop-shifts', 'my-schedule', 'assignment-candidates']) void client.invalidateQueries({ queryKey: [key] });
+    for (const queryKey of [['shop-shifts'], workforceQueryKeys.schedule, ['assignment-candidates']]) {
+      void client.invalidateQueries({ queryKey });
+    }
   }
   const publish = useMutation({
     mutationFn: () => api<{ publishedCount: number }>('/shops/' + shop!.id + '/schedule/publish', { method: 'POST', body: JSON.stringify({ from, to }) }),
