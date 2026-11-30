@@ -8,7 +8,7 @@ import { Brand } from '@/shared/ui';
 import { ChangePasswordDialog } from '@/features/change-password';
 
 const personal = [
-  { path: '/schedule', text: 'Моё расписание', short: 'Мои смены', icon: CalendarDays },
+  { path: '/schedule', text: 'Расписание', short: 'Расписание', icon: CalendarDays },
   { path: '/preferences', text: 'Мои пожелания', short: 'Пожелания', icon: ClipboardList },
 ];
 const management = [

@@ -7,6 +7,16 @@ namespace CoffeeSchedule.Application.Schedule;
 
 public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timeProvider)
 {
+    public async Task<IReadOnlyList<ScheduleShopResponse>> GetMyShopsAsync(
+        Guid employeeId, CancellationToken cancellationToken) =>
+        await dbContext.EmployeeShopAccesses
+            .Where(access => access.EmployeeId == employeeId && access.Employee.IsActive)
+            .OrderByDescending(access => access.Employee.PrimaryCoffeeShopId == access.CoffeeShopId)
+            .ThenBy(access => access.CoffeeShop.Name)
+            .ThenBy(access => access.CoffeeShopId)
+            .Select(access => new ScheduleShopResponse(access.CoffeeShopId, access.CoffeeShop.Name, access.CoffeeShop.TimeZoneId))
+            .ToListAsync(cancellationToken);
+
     public async Task<MyScheduleResponse> GetMyScheduleAsync(
         Guid employeeId,
         DateTimeOffset? from,

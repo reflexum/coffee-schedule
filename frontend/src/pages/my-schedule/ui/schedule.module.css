@@ -38,3 +38,15 @@
   .summary span + span { padding-left: .7rem; }
   .summary { gap: .4rem .7rem; }
 }
+.page > h1 { margin-bottom: .85rem; }
+.team { margin-top: 1.15rem; min-width: 0; }
+.team :global(.mantine-Select-root) { max-width: 20rem; }
+.teamWeek { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.teamWeek th, .teamWeek td { padding: .5rem; border: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.teamWeek th { text-align: left; font-size: .82rem; color: var(--forest); background: #edf2e8; }
+.people { list-style: none; padding: 0; margin: 0; }
+.people li { display: grid; gap: .16rem; padding: .6rem .4rem; overflow-wrap: anywhere; }
+.people li + li { border-top: 1px solid var(--line); }
+.people li[data-mine] { color: var(--forest); background: #e7efdf; border-radius: .4rem; }
+.people strong { font-size: .9rem; }
+.people span { font-size: .78rem; font-variant-numeric: tabular-nums; }

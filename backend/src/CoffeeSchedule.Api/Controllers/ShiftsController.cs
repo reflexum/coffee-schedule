@@ -1,6 +1,7 @@
 using CoffeeSchedule.Application.Abstractions;
 using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Enums;
+using CoffeeSchedule.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -24,9 +25,10 @@ public sealed class ShiftsController(
         CancellationToken cancellationToken)
     {
         var canViewDrafts = currentUserService.Position is Position.Manager or Position.ShiftLead;
-        var effectiveStatus = canViewDrafts ? status : ShiftStatus.Published;
+        Guid? reader = canViewDrafts ? null : currentUserService.EmployeeId
+            ?? throw new UnauthorizedException("Не удалось определить текущего сотрудника.");
 
-        var shifts = await shiftService.GetShopScheduleAsync(shopId, from, to, effectiveStatus, cancellationToken);
+        var shifts = await shiftService.GetShopScheduleAsync(shopId, from, to, status, reader, cancellationToken);
         return Ok(shifts);
     }
 

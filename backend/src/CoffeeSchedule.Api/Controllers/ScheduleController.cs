@@ -13,16 +13,20 @@ public sealed class ScheduleController(
     ScheduleService scheduleService,
     ICurrentUserService currentUserService) : ControllerBase
 {
+    private Guid EmployeeId => currentUserService.EmployeeId
+        ?? throw new UnauthorizedException("Не удалось определить текущего сотрудника.");
+
+    [HttpGet("my/shops")]
+    public async Task<ActionResult<IReadOnlyList<ScheduleShopResponse>>> GetMyShops(CancellationToken cancellationToken) =>
+        Ok(await scheduleService.GetMyShopsAsync(EmployeeId, cancellationToken));
+
     [HttpGet("my")]
     public async Task<ActionResult<MyScheduleResponse>> GetMySchedule(
         [FromQuery] DateTimeOffset? from,
         [FromQuery] DateTimeOffset? to,
         CancellationToken cancellationToken)
     {
-        var employeeId = currentUserService.EmployeeId
-            ?? throw new UnauthorizedException("Не удалось определить текущего сотрудника.");
-
-        var schedule = await scheduleService.GetMyScheduleAsync(employeeId, from, to, cancellationToken);
+        var schedule = await scheduleService.GetMyScheduleAsync(EmployeeId, from, to, cancellationToken);
         return Ok(schedule);
     }
 }
