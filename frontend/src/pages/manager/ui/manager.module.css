@@ -1,0 +1,97 @@
+.page { max-width: 1600px; margin-inline: auto; display: grid; gap: 1.35rem; }
+.heading, .toolbar, .summary, .dates, .stepper, .location, .dateCell, .wishCount, .wishList li div { display: flex; align-items: center; }
+.heading, .toolbar, .dateCell { justify-content: space-between; gap: .6rem; }
+.heading { flex-wrap: wrap; }
+.heading > button { flex-shrink: 0; }
+.heading h1 { margin: 0; font-size: clamp(1.9rem, 3.2vw, 3rem); font-weight: 700; text-wrap: balance; }
+.location { gap: .65rem; flex-wrap: wrap; color: var(--secondary); }
+.storeIcon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: var(--forest); background: var(--accent-light); }
+.location :global(.mantine-Select-root) { width: 11rem; max-width: calc(100% - 50px); }
+.location :global(.mantine-Select-input) { background: var(--surface); padding-inline: .7rem 2rem; border: 1px solid var(--line); border-radius: .6rem; font-weight: 650; color: var(--ink); }
+.address, .hours { font-size: .8rem; }
+.hours { margin-left: auto; }
+.weekPanel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: clip; }
+.toolbar { flex-wrap: wrap; padding: .9rem 1.05rem; }
+.dates { gap: .6rem; }
+.dates :global(.mantine-DatePickerInput-root) { width: 17.6rem; }
+.dates :global(.mantine-DatePickerInput-input) { font-size: .94rem; font-weight: 650; background: transparent; }
+.stepper { gap: .1rem; }
+.board { min-width: 0; }
+.week { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.week th, .week td { border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
+.week tr > :last-child { border-right: 0; }
+.week thead th { height: 51px; background: #f4f5ee; font-size: .78rem; text-align: start; padding: .45rem .55rem; color: var(--secondary); font-weight: 650; }
+.week thead th:first-child { width: clamp(112px, 10%, 150px); padding-inline: .8rem; }
+.week thead th[data-today=true] { background: #e4eddf; color: var(--forest); }
+.dateCell { flex-wrap: wrap; column-gap: 2px; row-gap: 2px; }
+.dateCell > span { text-transform: capitalize; white-space: nowrap; }
+.wishCount { border: 0; border-radius: .4rem; padding: .2rem .32rem; min-height: 25px; gap: 3px; background: #e2e9de; color: #365743; font-size: .7rem; cursor: pointer; }
+.wishCount:hover { background: #cfdfcd; }
+.wishLabel { display: none; }
+.week tbody th { padding: .85rem .65rem; background: #f7f8f2; text-align: start; vertical-align: top; font-size: .79rem; font-weight: 700; color: var(--forest); }
+.week tbody th svg { display: block; margin-bottom: .4rem; }
+.week td { vertical-align: top; padding: .38rem; color: var(--secondary); }
+.week td[data-today=true] { background: #f3f7ef; }
+.slots { display: grid; align-content: start; gap: .35rem; }
+.shift { display: grid; width: 100%; gap: .13rem; border: 1px solid #d4e2d2; border-radius: .45rem; padding: .42rem; background: #eaf2e6; color: #254c37; text-align: start; line-height: 1.32; overflow-wrap: anywhere; cursor: pointer; }
+.shift b { font-size: .79rem; font-weight: 720; }
+.shift span, .shift small { font-size: .68rem; }
+.shift[data-status=Draft] { background: #fbf2df; border-color: #e7d8b8; color: #70501f; }
+.shift[data-status=Cancelled] { background: #f1f1eb; border-color: #e2e2da; color: #61645e; }
+.shift[data-status=Cancelled] b { text-decoration: line-through; }
+.shift:hover { border-color: currentColor; }
+.addSlot { display: grid; place-items: center; border: 1px dashed transparent; width: 100%; min-height: 24px; padding: 2px; background: transparent; border-radius: .4rem; color: #849182; cursor: pointer; }
+.addSlot[data-empty=true] { min-height: 55px; }
+.addSlot:hover, .addSlot:focus-visible { border-color: #9cb49d; color: var(--forest); background: var(--accent-light); }
+.summary { flex-wrap: wrap; gap: .5rem 1.35rem; padding: .75rem 1rem; border-top: 1px solid var(--line); color: var(--secondary); font-size: .79rem; }
+.summary b { color: var(--ink); margin-left: .2rem; }
+.wishLegend { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; }
+.daysNav { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: .2rem; padding: .3rem .65rem .75rem; }
+.daysNav button { display: grid; place-items: center; border: 1px solid transparent; padding: .2rem; border-radius: .55rem; min-height: 47px; background: transparent; color: var(--secondary); line-height: 1.25; cursor: pointer; }
+.daysNav button[aria-pressed=true] { color: var(--brand-cream); background: var(--forest); }
+.daysNav button:hover:not([aria-pressed=true]) { background: var(--accent-light); }
+.daysNav span { font-size: .69rem; text-transform: uppercase; }
+.daysNav b { font-size: .95rem; }
+.wishList { padding: 0; margin: .6rem 0 0; list-style: none; max-height: min(58dvh, 450px); overflow-y: auto; }
+.wishList li { padding: .65rem 0; border-top: 1px solid var(--line); line-height: 1.4; }
+.wishList b { font-size: .86rem; }
+.wishList li div { gap: .3rem; font-size: .77rem; color: var(--forest); margin-top: .15rem; }
+.wishList li div[data-unavailable=true] { color: #875321; }
+.wishList p { margin: .2rem 0; font-size: .8rem; color: var(--secondary); overflow-wrap: anywhere; }
+.blank { padding: 1.4rem; border: 1px solid var(--line); border-radius: .85rem; }
+@media (max-width: 66em), not (pointer: fine) {
+  .wishList { max-height: none; overflow: visible; }
+  .wishLabel { display: inline; }
+  .wishLegend { display: none; }
+  .week tbody th, .week thead th:first-child { width: 112px; }
+  .week th, .week td { border-right: 0; }
+  .week tr > th:first-child { border-right: 1px solid var(--line); }
+  .week tbody th { vertical-align: middle; }
+  .slots { gap: .35rem; }
+  .shift { grid-template-columns: 1fr auto; align-items: baseline; column-gap: .5rem; padding: .55rem .65rem; }
+  .shift b { font-size: .88rem; }
+  .shift span { font-size: .75rem; }
+  .shift small { grid-column: 1 / -1; }
+  .week thead th { height: 38px; }
+  .addSlot { min-height: 30px; }
+}
+@media (max-width: 46em) {
+  .page { gap: 1rem; }
+  .location { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: .28rem .6rem; }
+  .storeIcon { grid-row: 1; }
+  .location :global(.mantine-Select-root) { width: 100%; max-width: 100%; }
+  .address { grid-column: 1/-1; }
+  .hours { grid-column: 1/-1; margin-left: 0; font-size: .74rem; }
+  .toolbar { padding: .7rem; gap: .65rem; }
+  .dates { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: .2rem; }
+  .dates :global(.mantine-DatePickerInput-root) { min-width: 0; flex: 1 1 12rem; }
+  .dates :global(.mantine-DatePickerInput-input) { font-size: .83rem; }
+  .weekPanel { border-radius: 12px; }
+  .summary { gap: .3rem .85rem; }
+}
+@media (max-width: 25em) {
+  .heading h1 { font-size: 1.78rem; }
+  .week thead th:first-child, .week tbody th { width: 102px; }
+  .week tbody th { font-size: .74rem; padding: .5rem; }
+  .shift { grid-template-columns: 1fr; }
+}

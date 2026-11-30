@@ -24,6 +24,7 @@ coverage*.cobertura.xml
 *.log
 logs/
 .temp/
+/.scratch/
 
 .env
 .env.local

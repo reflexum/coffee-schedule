@@ -1,0 +1,80 @@
+.page { width: 100%; min-width: 0; display: grid; gap: 1.5rem; }
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.header h1 { margin: 0; font-size: clamp(2rem, 3.5vw, 3.3rem); line-height: 1.08; }
+.search { max-width: 32rem; width: 100%; }
+.shops, .roster { list-style: none; margin: 0; padding: 0; }
+.shops { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.shops > li + li, .roster > li + li { border-block-start: 1px solid var(--line); }
+.shop {
+  width: 100%; border: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(8ch, .4fr) minmax(13ch, .4fr) auto;
+  align-items: center; gap: clamp(.5rem, 1.8vw, 1.75rem); text-align: start; padding: 1.3rem clamp(.9rem, 2vw, 1.6rem);
+  color: var(--ink); background: transparent; cursor: pointer; font: inherit;
+}
+.shops > li:first-child .shop { border-start-start-radius: 14px; border-start-end-radius: 14px; }
+.shops > li:last-child .shop { border-end-start-radius: 14px; border-end-end-radius: 14px; }
+.shop:hover, .shop:focus-visible { background: var(--accent-light); }
+.shop:focus-visible { position: relative; outline-offset: -3px; }
+.iconWrap {
+  display: grid; place-items: center; width: 46px; height: 46px;
+  border-radius: 14px; background: var(--accent-light); color: var(--forest);
+}
+.identity, .personInfo { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.identity strong { font-size: 1.15rem; font-weight: 750; }
+.identity > span, .shopMeta, .personInfo > span, .contact { color: var(--secondary); font-size: .84rem; }
+.hours, .count, .shopMeta > span { display: flex; gap: .4rem; align-items: center; }
+.hours, .count { font-weight: 570; font-size: .85rem; white-space: nowrap; color: var(--secondary); }
+.hours { flex-wrap: wrap; }
+.hours svg, .count svg, .shopMeta svg { flex-shrink: 0; }
+.chevron { color: var(--forest); }
+.empty { padding: 3rem 1rem; color: var(--secondary); }
+.drawer, .drawerHeader, .bottomSheet { background: var(--surface); }
+.bottomSheet { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px 18px 0 0; }
+.drawerHeader { padding: 1.25rem 1.4rem .5rem; }
+.drawerTitle { font-size: 1.8rem; font-weight: 720; letter-spacing: -.045em; }
+.drawerBody { padding: .3rem 1.4rem max(1.4rem, env(safe-area-inset-bottom)); }
+.bottomSheet .drawerHeader, .bottomSheet .drawerBody {
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+.bottomSheet .drawerHeader { flex: none; gap: .75rem; padding-block: .65rem .5rem; }
+.bottomSheet .drawerTitle {
+  min-width: 0;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bottomSheet .drawerBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-block-end: calc(1rem + env(safe-area-inset-bottom));
+}
+.shopMeta { display: grid; gap: .45rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.rosterHeader { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.rosterHeader strong { font-size: 1.1rem; }
+.person { padding: .95rem 0; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: .75rem; }
+.person:first-child { padding-block-start: .25rem; }
+.personInfo strong { font-size: .96rem; }
+.contact { display: flex; flex-wrap: wrap; gap: .05rem .75rem; margin-top: .2rem; }
+.contact a { color: var(--forest); text-decoration-color: var(--line); text-underline-offset: .18em; }
+.contact a:hover { text-decoration-color: currentColor; }
+@media (max-width: 68em) {
+  .shop { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .hours { display: none; }
+}
+@media (max-width: 36em) {
+  .page { gap: 1.1rem; }
+  .header { align-items: flex-start; }
+  .controls { row-gap: .45rem; }
+  .controls :global(.mantine-Button-root) { padding-inline: .65rem; font-size: .8rem; }
+  .shop { grid-template-columns: auto minmax(0, 1fr) auto; gap: .14rem .8rem; padding: .95rem .8rem; }
+  .iconWrap { grid-column: 1; grid-row: 1 / 3; width: 40px; height: 40px; }
+  .identity { grid-column: 2; }
+  .identity strong { font-size: 1.04rem; }
+  .identity > span { font-size: .77rem; }
+  .count { grid-row: 2; grid-column: 2; font-size: .75rem; }
+  .count svg { display: none; }
+  .chevron { grid-row: 1 / 3; grid-column: 3; }
+}
