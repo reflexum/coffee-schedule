@@ -1,0 +1,68 @@
+name: Container images
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE_TAG: ${{ github.sha }}
+  SOURCE_REVISION: ${{ github.sha }}
+
+jobs:
+  verify-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/smoke-compose.sh --build
+
+      - name: Save tested images for publication
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker save "coffee-schedule-backend:$IMAGE_TAG" "coffee-schedule-frontend:$IMAGE_TAG" | gzip -1 > images.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: images-${{ github.sha }}
+          path: images.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  publish-images:
+    needs: verify-images
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: images-${{ github.sha }}
+      - run: docker load --input images.tar.gz
+      - name: Publish to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for component in backend frontend; do
+            image="coffee-schedule-$component"
+            remote="ghcr.io/$GITHUB_REPOSITORY_OWNER/$image"
+            docker tag "$image:$IMAGE_TAG" "$remote:$IMAGE_TAG"
+            docker push "$remote:$IMAGE_TAG"
+          done
+          for component in backend frontend; do
+            image="coffee-schedule-$component"
+            remote="ghcr.io/$GITHUB_REPOSITORY_OWNER/$image"
+            docker tag "$image:$IMAGE_TAG" "$remote:latest"
+            docker push "$remote:latest"
+          done

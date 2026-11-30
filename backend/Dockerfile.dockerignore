@@ -1,0 +1,11 @@
+**
+!.editorconfig
+!backend/
+!backend/Directory.Build.props
+!backend/src/
+!backend/src/**
+**/bin/
+**/obj/
+**/*.http
+**/appsettings.Development*.json
+**/appsettings.*.local.json

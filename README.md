@@ -5,6 +5,65 @@
 Основной способ отслеживания прогресса и задач — [Issues](https://github.com/reflexum/coffee-schedule/issues) и доска [Projects](https://github.com/orgs/reflexum/projects).  
 Правила командной разработки описаны в [CONTRIBUTING.md](CONTRIBUTING.md), шаблон для оформления изменений — в [.github/pull_request_template.md](.github/pull_request_template.md).
 
+## Запуск всей системы
+
+Docker Compose запускает PostgreSQL 17, API на .NET 10 и nginx с веб-клиентом. Для запуска нужны Docker с Compose v2.22+ и Git. Команды выполняются из корня клона.
+
+```bash
+git clone https://github.com/reflexum/coffee-schedule.git
+cd coffee-schedule
+```
+
+Для новой базы создайте локальный `.env` со случайными паролем PostgreSQL и ключом подписи JWT. Команда использует OpenSSL и сохраняет уже существующий файл.
+
+```sh
+(umask 077; set -C; printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\n' \
+  "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" > .env)
+```
+
+Если том `pgdata` уже содержит вашу базу, укажите её действующий пароль в `POSTGRES_PASSWORD`. При переходе со старого локального запуска пароль по умолчанию был `coffeeschedule`. Добавьте в `.env` ключ `JWT_SIGNING_KEY` длиной от 32 символов.
+
+### Готовые образы из GHCR
+
+```sh
+docker compose up --pull always -d --wait
+```
+
+Compose скачивает образы для Linux/amd64 — `ghcr.io/reflexum/coffee-schedule-backend` и `ghcr.io/reflexum/coffee-schedule-frontend`. Для другой архитектуры используйте сборку из исходников ниже. Для проверки конкретной ревизии запишите в `.env` строку `IMAGE_TAG=<полный SHA коммита main>`. По умолчанию используется `latest`.
+
+При публикации первого релиза администратор открывает оба пакета в организации Reflexum и выставляет **Package settings → Change visibility → Public**. После этого анонимную загрузку и запуск можно проверить командой `DOCKER_CONFIG="$(mktemp -d)" IMAGE_TAG="$(git rev-parse HEAD)" scripts/smoke-compose.sh`. [Настройки видимости пакетов GitHub](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#configuring-visibility-of-packages-for-an-organization).
+
+### Сборка обоих образов из исходников
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d --wait
+```
+
+Оба варианта применяют миграции при старте и открывают приложение по адресу [http://localhost:8080](http://localhost:8080). На новой базе выберите «Первый запуск сети?», введите ФИО, телефон, почту и пароль управляющего. После входа откройте «Команда», чтобы добавить кофейню и сотрудников.
+
+### Проверка и остановка
+
+```sh
+docker compose ps
+curl -fsS http://localhost:8080/health/ready
+```
+
+Ответ `Healthy` подтверждает, что nginx передал запрос в API и API подключился к PostgreSQL. Команда `docker compose down` останавливает все три сервиса и сохраняет данные. При следующем запуске войдите под созданной учётной записью.
+
+Для прогона на отдельной базе выполните `scripts/smoke-compose.sh --build` (локальная сборка) или `IMAGE_TAG="$(git rev-parse HEAD)" scripts/smoke-compose.sh` (GHCR). Скрипту нужны Bash, curl, jq и OpenSSL. Он занимает свободный порт, создаёт управляющего, пересоздаёт контейнеры, проверяет повторный вход и удаляет свой тестовый том. Если вы вручную подняли тестовый стек с `docker compose -p coffee-test …`, удаление **его контейнеров и данных** выполняется командой `docker compose -p coffee-test down --volumes`.
+
+### Параметры запуска
+
+| Переменная в `.env` | Назначение |
+| --- | --- |
+| `WEB_PORT` | Порт веб-клиента и API, по умолчанию `8080`. |
+| `WEB_BIND_ADDRESS` | Интерфейс для nginx. По умолчанию `127.0.0.1`. Для доступа из локальной сети укажите LAN-адрес компьютера. |
+| `API_UPSTREAM` | Внутренний адрес API для nginx, по умолчанию `http://backend:8080`. Указывайте адрес без пути. |
+| `POSTGRES_CONNECTION_STRING` | Полная строка подключения API к другой базе. По умолчанию используется сервис `postgres` и пароль из `POSTGRES_PASSWORD`. |
+| `JWT_SIGNING_KEY` | Секрет подписи сессий API. Хранится на сервере и передаётся при запуске. |
+
+Браузер отправляет запросы на `/api` по адресу веб-клиента. Для сборки Capacitor укажите доступный с телефона HTTPS-адрес nginx в `VITE_NATIVE_API_ORIGIN`. Локальный вариант с ADB, а также запуск Android и iOS описаны в [инструкции мобильного клиента](frontend/README.md).
+
 ## Структура репозитория
 
 - [backend/](backend/) — API на .NET, доменная модель, миграции и тесты.
@@ -27,7 +86,7 @@
 - Подача пожеланий по сменам (`/api/v1/preferences/my`, `/api/v1/shops/{shopId}/preferences`) и предупреждения о недоступности.
 - Расписание сотрудника с коллегами по смене (`GET /api/v1/schedule/my`).
 - Проверки состояния `/health` (liveness) и `/health/ready` (readiness с проверкой БД).
-- Набор юнит- и интеграционных тестов (xUnit + `WebApplicationFactory` + SQLite in-memory).
+- Доменные unit-тесты и интеграционные HTTP-тесты на xUnit и `WebApplicationFactory`.
 
 ### В планах (v2 и v3)
 - Заявки на обмен сменами между сотрудниками (`#10`).
@@ -46,65 +105,24 @@
 - xUnit + `Microsoft.AspNetCore.Mvc.Testing`
 - GitHub Actions (CI)
 
-## Требования к окружению
+## Разработка без пересборки контейнеров
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (версия 10.0.x)
-- Node.js 24 и npm для сборки клиента
-- Docker и Docker Compose
-- Git
+Для горячей перезагрузки установите .NET 10 SDK и Node.js 24 с npm. Подготовьте `.env`, как показано выше. Запустите только базу с портом на loopback и API из исходников.
 
-## Локальный запуск
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up postgres -d --wait
+. ./.env
+ConnectionStrings__Postgres="Host=127.0.0.1;Port=${POSTGRES_PORT:-5432};Database=coffeeschedule;Username=coffeeschedule;Password=$POSTGRES_PASSWORD" \
+  Jwt__SigningKey="$JWT_SIGNING_KEY" Database__MigrateOnStartup=true \
+  dotnet run --project backend/src/CoffeeSchedule.Api
+```
 
-1. Клонировать репозиторий:
-   ```bash
-   git clone https://github.com/reflexum/coffee-schedule.git
-   cd coffee-schedule
-   ```
+Во втором терминале запустите клиент и откройте адрес Vite. В этом режиме Vite проксирует запросы к API на `http://localhost:5118`.
 
-2. Запустить PostgreSQL в контейнере:
-   ```bash
-   docker compose up -d
-   ```
-   По умолчанию база доступна на `127.0.0.1:5432` с реквизитами `coffeeschedule / coffeeschedule` (пароль можно переопределить через переменную окружения `POSTGRES_PASSWORD`).
-
-3. Применить миграции к локальной базе данных (при необходимости):
-   ```bash
-   dotnet ef database update --project backend/src/CoffeeSchedule.Infrastructure --startup-project backend/src/CoffeeSchedule.Api
-   ```
-   Для автоматического применения миграций при запуске можно передать `Database__MigrateOnStartup=true`.
-
-4. Собрать решение и выполнить тесты:
-   ```bash
-   dotnet build backend/CoffeeSchedule.slnx
-   dotnet test backend/CoffeeSchedule.slnx
-   ```
-
-5. Запустить сервис API:
-   ```bash
-   dotnet run --project backend/src/CoffeeSchedule.Api
-   ```
-
-6. Проверить доступность:
-   - `GET http://localhost:5118/health` — статус приложения (`Healthy`)
-   - `GET http://localhost:5118/health/ready` — готовность приложения и подключения к PostgreSQL
-   - `POST http://localhost:5118/api/v1/auth/bootstrap` — создание первого управляющего при пустой БД (примеры запросов в [CoffeeSchedule.Api.http](backend/src/CoffeeSchedule.Api/CoffeeSchedule.Api.http))
-
-### Запуск клиента
-
-При запущенном API откройте второй терминал в корне репозитория и выполните команды.
-
-```bash
+```sh
 cd frontend
 npm ci
 npm run dev
-```
-
-Откройте адрес, который выведет Vite. Запросы к `/api` в режиме разработки передаются на `http://localhost:5118`. Сборка веб-клиента и запуск на Android и iOS описаны в [инструкции фронтенда](frontend/README.md).
-
-## Проверка стиля кода
-
-```bash
-dotnet format backend/CoffeeSchedule.slnx --verify-no-changes
 ```
 
 ## Как участвовать
