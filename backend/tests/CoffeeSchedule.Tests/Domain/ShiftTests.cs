@@ -28,8 +28,9 @@ public class ShiftTests
     {
         var start = DateTimeOffset.UtcNow;
 
-        Assert.Throws<DomainException>(() =>
+        var error = Assert.Throws<DomainException>(() =>
             Shift.Create(Guid.NewGuid(), start, start, Position.Barista));
+        Assert.Contains("позже", error.Message);
         Assert.Throws<DomainException>(() =>
             Shift.Create(Guid.NewGuid(), start, start.AddHours(-1), Position.Barista));
     }
@@ -48,8 +49,9 @@ public class ShiftTests
     {
         var start = DateTimeOffset.UtcNow;
 
-        Assert.Throws<DomainException>(() =>
+        var error = Assert.Throws<DomainException>(() =>
             Shift.Create(Guid.NewGuid(), start, start.AddDays(1).AddTicks(1), Position.Barista));
+        Assert.Contains("24 часа", error.Message);
     }
 
     [Fact]
@@ -58,7 +60,8 @@ public class ShiftTests
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var unassignedShift = Shift.Create(Guid.NewGuid(), start, start.AddHours(8), Position.Barista);
 
-        Assert.Throws<DomainException>(() => unassignedShift.Publish());
+        var unassigned = Assert.Throws<DomainException>(() => unassignedShift.Publish());
+        Assert.Contains("без назначенного сотрудника", unassigned.Message);
 
         unassignedShift.UpdateSchedule(start, start.AddHours(8), Position.Barista, Guid.NewGuid(), null);
         unassignedShift.Publish();
@@ -68,7 +71,90 @@ public class ShiftTests
 
         unassignedShift.Cancel();
         Assert.Equal(ShiftStatus.Cancelled, unassignedShift.Status);
-        Assert.Throws<DomainException>(() => unassignedShift.Publish());
+        var cancelled = Assert.Throws<DomainException>(() => unassignedShift.Publish());
+        Assert.Contains("отменённую", cancelled.Message);
+    }
+
+    [Fact]
+    public void Create_RejectsEmptyShopAndEmployeeReferencesAndInvalidPosition()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddHours(8);
+        var shop = Assert.Throws<DomainException>(() => Shift.Create(Guid.Empty, start, end, Position.Barista));
+        Assert.Contains("кофейни", shop.Message);
+        var employee = Assert.Throws<DomainException>(() => Shift.Create(Guid.NewGuid(), start, end, Position.Barista, Guid.Empty));
+        Assert.Contains("сотрудника", employee.Message);
+        var position = Assert.Throws<DomainException>(() => Shift.Create(Guid.NewGuid(), start, end, (Position)99));
+        Assert.Contains("99", position.Message);
+    }
+
+    [Fact]
+    public void Create_AcceptsTrimmed500CharacterNoteAndRejects501Characters()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddHours(8);
+        var notes = new string('a', 500);
+        var shift = Shift.Create(Guid.NewGuid(), start, end, Position.Barista, notes: " " + notes + " ");
+        Assert.Equal(notes, shift.Notes);
+        var error = Assert.Throws<DomainException>(() =>
+            Shift.Create(Guid.NewGuid(), start, end, Position.Barista, notes: notes + "a"));
+        Assert.Contains("500", error.Message);
+    }
+
+    [Fact]
+    public void UpdateSchedule_AllowsReassignmentButRequiresAnEmployeeAfterPublication()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddHours(6);
+        var shift = Shift.Create(Guid.NewGuid(), start, end, Position.Barista, Guid.NewGuid());
+        shift.UpdateSchedule(start, end, Position.Barista, null, null);
+        Assert.Null(shift.AssignedEmployeeId);
+        shift.UpdateSchedule(start, end, Position.Barista, Guid.NewGuid(), null);
+        shift.Publish();
+
+        var replacement = Guid.NewGuid();
+        shift.UpdateSchedule(start, end, Position.ShiftLead, replacement, "Замена");
+        var error = Assert.Throws<DomainException>(() =>
+            shift.UpdateSchedule(start, end, Position.Barista, null, null));
+        Assert.Contains("снять сотрудника", error.Message);
+        Assert.Equal(replacement, shift.AssignedEmployeeId);
+        Assert.Equal(Position.ShiftLead, shift.RequiredPosition);
+        Assert.Equal("Замена", shift.Notes);
+    }
+
+    [Fact]
+    public void Cancel_PreventsSubsequentEditsAndCancellation()
+    {
+        var start = DateTimeOffset.UtcNow;
+        var end = start.AddHours(8);
+        var shift = Shift.Create(Guid.NewGuid(), start, end, Position.Barista);
+        shift.Cancel();
+        var edit = Assert.Throws<DomainException>(() =>
+            shift.UpdateSchedule(start.AddHours(1), end, Position.Barista, null, null));
+        Assert.Contains("редактировать", edit.Message);
+        var secondCancel = Assert.Throws<DomainException>(() => shift.Cancel());
+        Assert.Contains("уже отменена", secondCancel.Message);
+        Assert.Equal(start, shift.StartsAtUtc);
+    }
+
+    [Fact]
+    public void Lifecycle_RecordsActionTimesAndPreservesFirstPublicationOnRetry()
+    {
+        var created = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
+        var start = created.AddDays(1);
+        var end = start.AddHours(6);
+        var shift = Shift.Create(Guid.NewGuid(), start, end, Position.Barista, createdAtUtc: created);
+        Assert.Equal(created, shift.CreatedAtUtc);
+
+        shift.UpdateSchedule(start, end, Position.Barista, Guid.NewGuid(), null, created.AddMinutes(1));
+        Assert.Equal(created.AddMinutes(1), shift.UpdatedAtUtc);
+        shift.Publish(created.AddMinutes(2));
+        shift.Publish(created.AddMinutes(3));
+        Assert.Equal(created.AddMinutes(2), shift.PublishedAtUtc);
+        Assert.Equal(shift.PublishedAtUtc, shift.UpdatedAtUtc);
+        shift.Cancel(created.AddMinutes(4));
+        Assert.Equal(created.AddMinutes(4), shift.UpdatedAtUtc);
+        Assert.Equal(created.AddMinutes(2), shift.PublishedAtUtc);
     }
 
     [Fact]
