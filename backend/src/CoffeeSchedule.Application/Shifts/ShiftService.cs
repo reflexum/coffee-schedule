@@ -251,6 +251,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             shift.AssignedEmployeeId,
             assignedEmployee?.FullName,
             EmployeeAvatar.ToDataUrl(assignedEmployee?.AvatarJpeg),
+            assignedEmployee?.Position,
             shift.Status,
             shift.Notes,
             shift.PublishedAtUtc,

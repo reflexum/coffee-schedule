@@ -4,8 +4,9 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSession } from '@/entities/session';
+import type { SwapShift } from '@/entities/shift-swap';
 import { positionLabels, workforceQueryKeys, type CoffeeShop, type Position } from '@/entities/workforce';
 import { api } from '@/shared/api';
 import { calendarWeek, localMidnight, moveDate, shopToday, weekLabel } from '@/shared/lib/calendar-week';
@@ -13,6 +14,7 @@ import { compactLayoutQuery } from '@/shared/lib/layout';
 import { readableTimeZone } from '@/shared/lib/time-zone';
 import { EmployeeAvatar } from '@/shared/ui';
 import { timeRange } from '../model/week';
+import { OfferSwapDialog } from './OfferSwapDialog';
 import css from './schedule.module.css';
 
 type ScheduleShop = Pick<CoffeeShop, 'id' | 'name' | 'timeZoneId'>;
@@ -23,6 +25,7 @@ interface PublishedShift {
   assignedEmployeeId: string;
   assignedEmployeeName: string;
   assignedEmployeeAvatar: string | null;
+  assignedEmployeePosition: Position;
   requiredPosition: Position;
 }
 
@@ -33,11 +36,12 @@ function Failure({ error, retry }: { error: Error; retry: () => void }) {
   </Alert>;
 }
 
-function PublishedWeek({ shop, employeeId }: { shop: ScheduleShop; employeeId: string }) {
+function PublishedWeek({ shop, employeeId, canSwap }: { shop: ScheduleShop; employeeId: string; canSwap: boolean }) {
   const compact = useMediaQuery(compactLayoutQuery, true);
   const zone = readableTimeZone(shop.timeZoneId);
   const today = shopToday(zone);
   const [anchor, setAnchor] = useState<string | null>(null);
+  const [target, setTarget] = useState<SwapShift | null>(null);
   const selected = anchor ?? today;
   const days = calendarWeek(selected);
   const from = localMidnight(days[0], zone);
@@ -66,6 +70,13 @@ function PublishedWeek({ shop, employeeId }: { shop: ScheduleShop; employeeId: s
       </div>
       <span>{timeRange(shift.startsAtUtc, shift.endsAtUtc, zone)}</span>
       {compact && <span>{positionLabels[shift.requiredPosition]}</span>}
+      {canSwap && !mine && shift.assignedEmployeePosition === 'Barista' && Date.parse(shift.startsAtUtc) > new Date().getTime() &&
+        <UnstyledButton className={css.swapAction} aria-label={`Предложить обмен (${shift.assignedEmployeeName})`}
+          onClick={() => setTarget({
+            id: shift.id, coffeeShopId: shop.id, coffeeShopName: shop.name, timeZoneId: shop.timeZoneId,
+            employeeId: shift.assignedEmployeeId, employeeName: shift.assignedEmployeeName,
+            startsAtUtc: shift.startsAtUtc, endsAtUtc: shift.endsAtUtc,
+          })}><ArrowLeftRight size={14} aria-hidden />Обмен</UnstyledButton>}
     </li>;
   }
 
@@ -102,11 +113,13 @@ function PublishedWeek({ shop, employeeId }: { shop: ScheduleShop; employeeId: s
             <ul className={css.people}>{rows.filter(s => s.requiredPosition === role).map(entry)}</ul>
           </td>)}</tr>)}</tbody>
     </table> : <Text c="dimmed">На этой неделе опубликованных смен нет.</Text>)}
+    {target && <OfferSwapDialog target={target} employeeId={employeeId} onClose={() => setTarget(null)} />}
   </>;
 }
 
 export function ShopSchedule() {
-  const employeeId = useSession()?.employeeId ?? '';
+  const session = useSession();
+  const employeeId = session?.employeeId ?? '';
   const [shopId, setShopId] = useState<string | null>(null);
   const shops = useQuery({
     queryKey: [...workforceQueryKeys.employees, employeeId, 'shops'],
@@ -120,6 +133,6 @@ export function ShopSchedule() {
     {shops.data.length > 1 ? <Select label="Кофейня" allowDeselect={false} value={shop.id}
       data={shops.data.map(s => ({ value: s.id, label: s.name }))} onChange={setShopId} />
       : <Text fw={650}>{shop.name}</Text>}
-    <PublishedWeek shop={shop} employeeId={employeeId} />
+    <PublishedWeek shop={shop} employeeId={employeeId} canSwap={session?.position === 'Barista'} />
   </div>;
 }

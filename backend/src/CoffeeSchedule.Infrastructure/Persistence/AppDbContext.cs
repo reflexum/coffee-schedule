@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using CoffeeSchedule.Application.Abstractions;
 using CoffeeSchedule.Domain.Entities;
@@ -19,6 +20,37 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Shift> Shifts => Set<Shift>();
 
+    public DbSet<ShiftSwap> ShiftSwaps => Set<ShiftSwap>();
+
+    public async Task<T> InSwapTransactionAsync<T>(Func<Task<T>> action, bool deferOverlaps, CancellationToken cancellationToken)
+    {
+        await using var transaction = await Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            // Validate both replacement assignments together, including swaps of simultaneous shifts.
+            if (deferOverlaps && Database.IsNpgsql())
+            {
+                await Database.ExecuteSqlRawAsync("SET CONSTRAINTS ex_shifts_employee_overlap DEFERRED", cancellationToken);
+            }
+
+            var result = await action();
+            await SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        catch (Exception ex) when (ex.GetBaseException() is PostgresException
+        { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected } or
+            PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_shifts_employee_overlap" })
+        {
+            throw new ConflictException("Расписание изменилось одновременно с обработкой заявки. Обновите обмены.");
+        }
+        catch (DbUpdateException ex) when (ex.GetBaseException() is PostgresException
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_pending_swap_pair" })
+        {
+            throw new ConflictException("Заявка на обмен этими сменами уже отправлена.");
+        }
+    }
+
     public DbSet<ShiftPreference> ShiftPreferences => Set<ShiftPreference>();
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -28,6 +60,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             try
             {
                 return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new ConflictException("Запись изменилась в другом запросе. Обновите расписание.");
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_shifts_employee_overlap" })

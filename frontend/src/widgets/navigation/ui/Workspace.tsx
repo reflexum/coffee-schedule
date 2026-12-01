@@ -1,16 +1,15 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CalendarDays, CalendarRange, ClipboardList, LogOut, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, CalendarRange, ClipboardList, LogOut, UsersRound } from 'lucide-react';
 import { ActionIcon } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { myProfileQuery, type Session } from '@/entities/session';
 import { positionLabels } from '@/entities/workforce';
 import { Brand, EmployeeAvatar } from '@/shared/ui';
 
-const personal = [
-  { path: '/schedule', text: 'Расписание', short: 'Расписание', icon: CalendarDays },
-  { path: '/preferences', text: 'Мои пожелания', short: 'Пожелания', icon: ClipboardList },
-];
+const schedule = { path: '/schedule', text: 'Расписание', short: 'Расписание', icon: CalendarDays };
+const preferences = { path: '/preferences', text: 'Мои пожелания', short: 'Пожелания', icon: ClipboardList };
+const swaps = { path: '/swaps', text: 'Обмены', short: 'Обмены', icon: ArrowLeftRight };
 const management = [
   { path: '/planner', text: 'Планирование смен', short: 'План', icon: CalendarRange },
   { path: '/team', text: 'Команда', short: 'Команда', icon: UsersRound },
@@ -22,7 +21,9 @@ export function Workspace({ session, logout, children }: Props) {
   const profile = useQuery(myProfileQuery(session.employeeId));
   const name = profile.data?.fullName ?? session.fullName;
   const leadership = session.position === 'Manager' || session.position === 'ShiftLead';
-  const myLinks = leadership ? personal.filter(item => item.path === '/schedule') : personal;
+  const myLinks = [schedule];
+  if (session.position === 'Barista') myLinks.push(swaps);
+  if (!leadership) myLinks.push(preferences);
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -30,7 +31,7 @@ export function Workspace({ session, logout, children }: Props) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const links = (items: typeof personal, compact = false) => items.map(({ path, text, short, icon: Icon }) =>
+  const links = (items: typeof myLinks, compact = false) => items.map(({ path, text, short, icon: Icon }) =>
     <NavLink key={path} to={path} className={({ isActive }) => 'workspace-link' + (isActive ? ' selected' : '')}>
       <Icon size={19} strokeWidth={1.7} aria-hidden /><span>{compact ? short : text}</span>
     </NavLink>);
