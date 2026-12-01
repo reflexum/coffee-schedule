@@ -1,10 +1,16 @@
 import { Alert, Button, Loader, Modal, Stack, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
+import { format, isValid, parse } from 'date-fns';
 import { useForm } from '@mantine/form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EmployeeDocuments } from '@/entities/session';
 import type { Employee } from '@/entities/workforce';
 import { api } from '@/shared/api';
+
+function parseDocumentDate(input: string) {
+  const date = parse(input, 'dd.MM.yyyy', new Date());
+  return isValid(date) && format(date, 'dd.MM.yyyy') === input ? format(date, 'yyyy-MM-dd') : null;
+}
 
 function DocumentsForm({ documents, path, onSaved }: { documents: EmployeeDocuments; path: string; onSaved: () => void }) {
   const form = useForm({ initialValues: {
@@ -18,9 +24,9 @@ function DocumentsForm({ documents, path, onSaved }: { documents: EmployeeDocume
   });
   return <form onSubmit={form.onSubmit(values => mutation.mutate(values))}>
     <Stack>
-      <DateInput label="Медосмотр действителен до" locale="ru" valueFormat="DD.MM.YYYY" clearable {...form.getInputProps('medicalValidUntil')} />
+      <DateInput label="Медосмотр действителен до" locale="ru" valueFormat="DD.MM.YYYY" placeholder="ДД.ММ.ГГГГ" dateParser={parseDocumentDate} clearable {...form.getInputProps('medicalValidUntil')} />
       <TextInput label="Уровень аттестации" maxLength={100} {...form.getInputProps('certificationLevel')} />
-      <DateInput label="Дата последней проверки" locale="ru" valueFormat="DD.MM.YYYY" clearable {...form.getInputProps('lastDocumentCheck')} />
+      <DateInput label="Дата последней проверки" locale="ru" valueFormat="DD.MM.YYYY" placeholder="ДД.ММ.ГГГГ" dateParser={parseDocumentDate} clearable {...form.getInputProps('lastDocumentCheck')} />
       {mutation.isError && <Alert color="red" role="alert">{mutation.error.message}</Alert>}
       <Button type="submit" disabled={!form.isDirty()} loading={mutation.isPending}>Сохранить документы</Button>
     </Stack>
