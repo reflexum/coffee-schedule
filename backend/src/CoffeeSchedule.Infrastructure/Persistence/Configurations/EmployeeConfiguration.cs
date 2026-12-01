@@ -29,6 +29,8 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .HasConversion<string>()
             .HasMaxLength(32);
 
+        builder.Property(x => x.CertificationLevel).HasMaxLength(100);
+
         builder.Property(x => x.PasswordHash)
             .HasMaxLength(500);
 

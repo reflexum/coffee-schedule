@@ -9,6 +9,7 @@ import { ChangePasswordDialog } from '@/features/change-password';
 import { api } from '@/shared/api';
 import { EmployeeForm, ShopAccessForm, ShopForm } from './DirectoryForms';
 import { type RosterGroup, employeeCount, findEmployee } from '../model/roster';
+import { DocumentsDialog } from './DocumentsDialog';
 import { ShopRoster } from './ShopRoster';
 import styles from './team.module.css';
 
@@ -17,7 +18,7 @@ type Form =
   | { kind: 'employee'; primaryShopId?: string }
   | { kind: 'shopAccess'; employee: Employee }
   | { kind: 'addExisting'; shop: CoffeeShop }
-  | { kind: 'password'; employee: Employee };
+  | { kind: 'documents' | 'password'; employee: Employee };
 
 function DirectoryError({ title, message, retry }: { title: string; message: string; retry: () => void }) {
   return <Alert color="red" title={title} role="alert">
@@ -130,6 +131,7 @@ export function TeamPage() {
         onNewEmployee={() => setForm({ kind: 'employee', primaryShopId: activeGroup.shop?.id })}
         onAddExisting={() => activeGroup.shop && setForm({ kind: 'addExisting', shop: activeGroup.shop })}
         onGrant={employee => setForm({ kind: 'shopAccess', employee })}
+        onDocuments={employee => setForm({ kind: 'documents', employee })}
         onPassword={employee => {
           if (employee.id === session?.employeeId) void navigate('/profile');
           else setForm({ kind: 'password', employee });
@@ -141,6 +143,8 @@ export function TeamPage() {
         onClose={() => setForm(null)} onSaved={saved} />}
       {canManage && form?.kind === 'addExisting' && <ShopAccessForm shop={form.shop} employees={people}
         onClose={() => setForm(null)} onSaved={saved} />}
+      {canManage && form?.kind === 'documents' && <DocumentsDialog employee={form.employee}
+        onClose={() => setForm(null)} onSaved={() => saved('Документы сохранены')} />}
       {canManage && form?.kind === 'password' && <ChangePasswordDialog employeeId={form.employee.id} fullName={form.employee.fullName}
         onClose={() => setForm(null)} />}
     </section>

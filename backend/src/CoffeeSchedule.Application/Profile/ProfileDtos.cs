@@ -3,7 +3,13 @@ using FluentValidation;
 
 namespace CoffeeSchedule.Application.Profile;
 
-public sealed record ProfileResponse(Guid EmployeeId, string FullName, Position Position, string? Avatar);
+public sealed record ProfileResponse(Guid EmployeeId, string FullName, Position Position, string? Avatar, EmployeeDocuments Documents);
+
+public enum MedicalStatus { Unknown, Valid, Expired }
+
+public sealed record EmployeeDocuments(DateOnly? MedicalValidUntil, MedicalStatus MedicalStatus, string? CertificationLevel, DateOnly? LastDocumentCheck);
+
+public sealed record UpdateDocumentsRequest(DateOnly? MedicalValidUntil, string? CertificationLevel, DateOnly? LastDocumentCheck);
 
 public sealed record RenameProfileRequest(string FullName);
 

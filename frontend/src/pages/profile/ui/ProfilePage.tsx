@@ -101,6 +101,14 @@ function ProfileForm({ profile, session }: { profile: MyProfile; session: Sessio
       </Stack>
     </form>
     <Divider />
+    {profile.documents && <Stack gap="xs">
+      <Title order={2} size="h3">Мои документы</Title>
+      <Text>Медосмотр · {profile.documents.medicalStatus === 'Unknown' ? 'Нет сведений' :
+        (profile.documents.medicalStatus === 'Expired' ? 'Просрочен, действовал до ' : 'Действителен до ') +
+        (profile.documents.medicalValidUntil ?? '').split('-').reverse().join('.')}</Text>
+      <Text>Уровень аттестации · {profile.documents.certificationLevel || 'Нет сведений'}</Text>
+      <Text>Последняя проверка · {profile.documents.lastDocumentCheck?.split('-').reverse().join('.') || 'Нет сведений'}</Text>
+    </Stack>}
     <PasswordForm />
   </Stack>;
 }

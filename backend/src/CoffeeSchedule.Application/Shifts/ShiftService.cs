@@ -45,8 +45,8 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                 excludeShiftId: null,
                 cancellationToken);
 
-            warnings = await assignments.GetPreferenceConflictWarningsAsync(
-                employee.Id,
+            warnings = await assignments.GetAssignmentWarningsAsync(
+                employee,
                 shop.TimeZoneId,
                 shift.StartsAtUtc,
                 shift.EndsAtUtc,
@@ -85,8 +85,8 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                 excludeShiftId: shift.Id,
                 cancellationToken);
 
-            warnings = await assignments.GetPreferenceConflictWarningsAsync(
-                employee.Id,
+            warnings = await assignments.GetAssignmentWarningsAsync(
+                employee,
                 shift.CoffeeShop.TimeZoneId,
                 startsAtUtc,
                 endsAtUtc,

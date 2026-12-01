@@ -28,7 +28,7 @@ public sealed class ShiftAssignmentService(IAppDbContext dbContext)
         var positions = Enum.GetValues<Position>().Where(p => Shift.IsPositionCompatible(p, requiredPosition)).ToArray();
         var employees = await dbContext.EmployeeShopAccesses
             .Where(access => access.CoffeeShopId == shopId && access.Employee.IsActive && positions.Contains(access.Employee.Position))
-            .Select(access => new { access.EmployeeId, access.Employee.FullName, access.Employee.Position, access.Employee.AvatarJpeg })
+            .Select(access => new { access.EmployeeId, access.Employee.FullName, access.Employee.Position, access.Employee.AvatarJpeg, access.Employee.MedicalValidUntil })
             .OrderBy(employee => employee.FullName)
             .ThenBy(employee => employee.EmployeeId)
             .ToListAsync(cancellationToken);
@@ -50,8 +50,10 @@ public sealed class ShiftAssignmentService(IAppDbContext dbContext)
         var preferencesByEmployee = preferences.ToLookup(p => p.EmployeeId, p =>
             new AssignmentPreferenceResponse(p.Date, p.StartTime, p.EndTime, p.Type, p.Comment));
 
+        var lastDay = LastDayWorked(endsAt, zoneId);
         return employees.Select(e => new AssignmentCandidateResponse(e.EmployeeId, e.FullName, e.Position,
-            busyByEmployee[e.EmployeeId].ToList(), preferencesByEmployee[e.EmployeeId].ToList(), EmployeeAvatar.ToDataUrl(e.AvatarJpeg))).ToList();
+            busyByEmployee[e.EmployeeId].ToList(), preferencesByEmployee[e.EmployeeId].ToList(), EmployeeAvatar.ToDataUrl(e.AvatarJpeg),
+            e.MedicalValidUntil < lastDay)).ToList();
     }
 
     internal async Task<Employee> ValidateEmployeeAssignmentAsync(
@@ -103,19 +105,25 @@ public sealed class ShiftAssignmentService(IAppDbContext dbContext)
             s.Status != ShiftStatus.Cancelled && (!excludeShiftId.HasValue || s.Id != excludeShiftId)
             && s.StartsAtUtc < endsAtUtc && startsAtUtc < s.EndsAtUtc);
 
-    internal async Task<IReadOnlyList<string>> GetPreferenceConflictWarningsAsync(
-        Guid employeeId, string timeZoneId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
+    internal async Task<IReadOnlyList<string>> GetAssignmentWarningsAsync(
+        Employee employee, string timeZoneId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
     {
-        var unavailable = dbContext.ShiftPreferences.Where(p => p.EmployeeId == employeeId && p.Type == PreferenceType.Unavailable);
+        var unavailable = dbContext.ShiftPreferences.Where(p => p.EmployeeId == employee.Id && p.Type == PreferenceType.Unavailable);
         var preferences = await MatchingPreferencesAsync(unavailable, timeZoneId, startsAt, endsAt, cancellationToken);
-        return preferences.Select(p =>
+        var warnings = preferences.Select(p =>
         {
             var window = p.StartTime.HasValue && p.EndTime.HasValue
                 ? $"{p.StartTime.Value:HH:mm}–{p.EndTime.Value:HH:mm}" : "весь день";
             var comment = string.IsNullOrWhiteSpace(p.Comment) ? string.Empty : $" ({p.Comment})";
             return $"У сотрудника отмечена недоступность на {p.Date:yyyy-MM-dd} ({window}){comment}.";
         }).ToList();
+        if (employee.MedicalValidUntil < LastDayWorked(endsAt, timeZoneId))
+            warnings.Add("На дату смены у сотрудника просрочен медосмотр.");
+        return warnings;
     }
+
+    private static DateOnly LastDayWorked(DateTimeOffset endsAt, string timeZoneId) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(endsAt.AddTicks(-1), timeZoneId).DateTime);
 
     private static async Task<IReadOnlyList<ShiftPreference>> MatchingPreferencesAsync(
         IQueryable<ShiftPreference> query, string timeZoneId, DateTimeOffset startsAt, DateTimeOffset endsAt,

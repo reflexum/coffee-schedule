@@ -71,6 +71,10 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                     b.Property<byte[]>("AvatarJpeg")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("CertificationLevel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -86,6 +90,12 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("LastDocumentCheck")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("MedicalValidUntil")
+                        .HasColumnType("date");
 
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(500)

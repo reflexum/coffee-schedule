@@ -10,7 +10,8 @@ namespace CoffeeSchedule.Application.Profile;
 public sealed class ProfileService(
     IAppDbContext db,
     ICurrentUserService currentUser,
-    IPasswordHasherService passwords)
+    IPasswordHasherService passwords,
+    TimeProvider clock)
 {
     public async Task<ProfileResponse> GetAsync(CancellationToken cancellationToken) =>
         ToProfile(await CurrentEmployeeAsync(cancellationToken));
@@ -49,10 +50,38 @@ public sealed class ProfileService(
     private async Task<Employee> CurrentEmployeeAsync(CancellationToken cancellationToken)
     {
         var id = currentUser.EmployeeId ?? throw new UnauthorizedException("Не удалось определить текущего сотрудника.");
-        return await db.Employees.SingleOrDefaultAsync(e => e.Id == id && e.IsActive, cancellationToken)
+        return await db.Employees.Include(e => e.PrimaryCoffeeShop).SingleOrDefaultAsync(e => e.Id == id && e.IsActive, cancellationToken)
             ?? throw new UnauthorizedException("Профиль сотрудника недоступен.");
     }
 
-    private static ProfileResponse ToProfile(Employee employee) =>
-        new(employee.Id, employee.FullName, employee.Position, EmployeeAvatar.ToDataUrl(employee.AvatarJpeg));
+    public async Task<EmployeeDocuments> GetDocumentsAsync(Guid employeeId, CancellationToken cancellationToken) =>
+        Documents(await EmployeeWithShopAsync(employeeId, cancellationToken));
+
+    public async Task<EmployeeDocuments> UpdateDocumentsAsync(Guid employeeId, UpdateDocumentsRequest request, CancellationToken cancellationToken)
+    {
+        var employee = await EmployeeWithShopAsync(employeeId, cancellationToken);
+        employee.UpdateDocuments(request.MedicalValidUntil, request.CertificationLevel, request.LastDocumentCheck, Today(employee));
+        await db.SaveChangesAsync(cancellationToken);
+        return Documents(employee);
+    }
+
+    private async Task<Employee> EmployeeWithShopAsync(Guid employeeId, CancellationToken cancellationToken) =>
+        await db.Employees.Include(e => e.PrimaryCoffeeShop).SingleOrDefaultAsync(e => e.Id == employeeId, cancellationToken)
+            ?? throw new NotFoundException("Сотрудник не найден.");
+
+    private DateOnly Today(Employee employee)
+    {
+        var zone = employee.PrimaryCoffeeShop is { } shop ? TimeZoneInfo.FindSystemTimeZoneById(shop.TimeZoneId) : TimeZoneInfo.Utc;
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+    }
+
+    private EmployeeDocuments Documents(Employee employee)
+    {
+        var status = employee.MedicalValidUntil is not { } until ? MedicalStatus.Unknown
+            : until < Today(employee) ? MedicalStatus.Expired : MedicalStatus.Valid;
+        return new(employee.MedicalValidUntil, status, employee.CertificationLevel, employee.LastDocumentCheck);
+    }
+
+    private ProfileResponse ToProfile(Employee employee) =>
+        new(employee.Id, employee.FullName, employee.Position, EmployeeAvatar.ToDataUrl(employee.AvatarJpeg), Documents(employee));
 }
