@@ -92,6 +92,26 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal(_shore.Name, Assert.Single(messages, n => n.EmployeeId == _boris.Id).CoffeeShopName);
     }
 
+    [Fact]
+    public async Task OnlyManagerSeesMedicalWarningForNewAssignmentAndCanApprove()
+    {
+        var offered = AddShift(_anna, _shore, _start);
+        var target = AddShift(_boris, _yard, _start.AddDays(1));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        _anna.UpdateDocuments(today, null, null, today);
+        await _db.SaveChangesAsync();
+        var swap = await Propose(offered, target);
+        await Respond(swap.Id, true);
+
+        Assert.Null(Assert.Single(await List(_peer)).Warnings);
+        Assert.Contains(_anna.FullName, Assert.Single(Assert.Single(await List(_manager)).Warnings!));
+        var decision = await _manager.PutAsync($"{Swaps}/{swap.Id}/approve", null);
+        decision.EnsureSuccessStatusCode();
+        Assert.Contains(_anna.FullName, Assert.Single((await decision.Content.ReadFromJsonAsync<SwapResponse>(Json))!.Warnings!));
+        Assert.Null(Assert.Single(await List(_applicant)).Warnings);
+        await AssertAssigned(target, _anna);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

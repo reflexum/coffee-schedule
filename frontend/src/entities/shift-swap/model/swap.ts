@@ -15,6 +15,7 @@ export interface ShiftSwap {
   id: string;
   createdAtUtc: string;
   status: SwapStatus;
+  warnings?: string[];
   offeredShift: SwapShift;
   targetShift: SwapShift;
 }

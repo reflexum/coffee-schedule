@@ -11,7 +11,8 @@ public sealed record SwapShiftResponse(Guid Id, Guid CoffeeShopId, string Coffee
     DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc, Guid EmployeeId, string EmployeeName);
 
 public sealed record SwapResponse(Guid Id, SwapStatus Status, DateTimeOffset CreatedAtUtc,
-    SwapShiftResponse OfferedShift, SwapShiftResponse TargetShift);
+    SwapShiftResponse OfferedShift, SwapShiftResponse TargetShift,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Warnings = null);
 
 public sealed class CreateSwapRequestValidator : AbstractValidator<CreateSwapRequest>
 {

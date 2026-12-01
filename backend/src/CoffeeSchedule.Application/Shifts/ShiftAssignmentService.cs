@@ -122,7 +122,7 @@ public sealed class ShiftAssignmentService(IAppDbContext dbContext)
         return warnings;
     }
 
-    private static DateOnly LastDayWorked(DateTimeOffset endsAt, string timeZoneId) =>
+    internal static DateOnly LastDayWorked(DateTimeOffset endsAt, string timeZoneId) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(endsAt.AddTicks(-1), timeZoneId).DateTime);
 
     private static async Task<IReadOnlyList<ShiftPreference>> MatchingPreferencesAsync(

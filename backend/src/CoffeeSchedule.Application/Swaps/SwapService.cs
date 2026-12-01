@@ -1,5 +1,6 @@
 using CoffeeSchedule.Application.Abstractions;
 using CoffeeSchedule.Application.Notifications;
+using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
@@ -24,7 +25,7 @@ public sealed class SwapService(IAppDbContext db, TimeProvider clock, INotificat
         var rows = await WithParticipants(visible.AsNoTracking().OrderByDescending(s => s.CreatedAtUtc).ThenBy(s => s.Id))
             .ToListAsync(ct);
         var now = clock.GetUtcNow();
-        return rows.Select(row => row.Response(now)).ToList();
+        return rows.Select(row => row.Response(now, role == Position.Manager && row.Swap.EffectiveStatus(now) == SwapStatus.PendingManager)).ToList();
     }
 
     public async Task<IReadOnlyList<SwapShiftResponse>> OptionsAsync(Guid actorId, Guid targetId, CancellationToken ct)
@@ -94,7 +95,7 @@ public sealed class SwapService(IAppDbContext db, TimeProvider clock, INotificat
             }
             row.Swap.ManagerResponse(approve, now);
             notifications.SwapDecided(row.Swap);
-            return row.Response(now);
+            return row.Response(now, approve);
         }, deferOverlaps: approve, ct);
 
     private IQueryable<Shift> VisibleTarget(Guid actorId, Guid targetId) =>
@@ -150,15 +151,27 @@ public sealed class SwapService(IAppDbContext db, TimeProvider clock, INotificat
     private static IQueryable<SwapView> WithParticipants(IQueryable<ShiftSwap> swaps) =>
         swaps.Include(s => s.OfferedShift).ThenInclude(s => s.CoffeeShop)
             .Include(s => s.TargetShift).ThenInclude(s => s.CoffeeShop)
-            .Select(s => new SwapView(s, s.Requester.FullName, s.Peer.FullName));
+            .Select(s => new SwapView(s, s.Requester.FullName, s.Peer.FullName, s.Requester.MedicalValidUntil, s.Peer.MedicalValidUntil));
 
-    private sealed record SwapView(ShiftSwap Swap, string RequesterName, string PeerName)
+    private sealed record SwapView(ShiftSwap Swap, string RequesterName, string PeerName,
+        DateOnly? RequesterMedicalUntil = null, DateOnly? PeerMedicalUntil = null)
     {
-        public SwapResponse Response(DateTimeOffset now) =>
+        public SwapResponse Response(DateTimeOffset now, bool includeWarnings = false) =>
             new(Swap.Id, Swap.EffectiveStatus(now), Swap.CreatedAtUtc,
                 new(Swap.OfferedShiftId, Swap.OfferedShift.CoffeeShopId, Swap.OfferedShift.CoffeeShop.Name,
                     Swap.OfferedShift.CoffeeShop.TimeZoneId, Swap.OfferedStartUtc, Swap.OfferedEndUtc, Swap.RequesterId, RequesterName),
                 new(Swap.TargetShiftId, Swap.TargetShift.CoffeeShopId, Swap.TargetShift.CoffeeShop.Name,
-                    Swap.TargetShift.CoffeeShop.TimeZoneId, Swap.TargetStartUtc, Swap.TargetEndUtc, Swap.PeerId, PeerName));
+                    Swap.TargetShift.CoffeeShop.TimeZoneId, Swap.TargetStartUtc, Swap.TargetEndUtc, Swap.PeerId, PeerName),
+                includeWarnings ? AssignmentWarnings() : null);
+
+        private List<string>? AssignmentWarnings()
+        {
+            var warnings = new List<string>();
+            if (RequesterMedicalUntil < ShiftAssignmentService.LastDayWorked(Swap.TargetEndUtc, Swap.TargetShift.CoffeeShop.TimeZoneId))
+                warnings.Add($"На дату новой смены у сотрудника {RequesterName} просрочен медосмотр.");
+            if (PeerMedicalUntil < ShiftAssignmentService.LastDayWorked(Swap.OfferedEndUtc, Swap.OfferedShift.CoffeeShop.TimeZoneId))
+                warnings.Add($"На дату новой смены у сотрудника {PeerName} просрочен медосмотр.");
+            return warnings.Count > 0 ? warnings : null;
+        }
     }
 }
