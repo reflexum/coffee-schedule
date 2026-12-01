@@ -1,28 +1,28 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';
-import { apiOrigin, assignShop, barista, day, manager, preferredMonday, shift, shop } from './support.mjs';
+import { apiOrigin, assignShop, employee, day, manager, preferredMonday, shift, shop } from './support.mjs';
 
 Given('у Анны две кофейни, и она хочет выйти в понедельник в «Берег»', async function () {
   this.shore = await shop('Берег');
   this.mill = await shop('Мельница');
   this.outside = await shop('Порт');
-  this.anna = await barista('Анна Волкова', 'anna', this.shore);
+  this.anna = await employee('Анна Волкова', 'anna', this.shore);
   await assignShop(this.anna, this.mill);
   await preferredMonday(this.anna);
 });
 
 Given('Дина занята в другой кофейне в это время', async function () {
-  this.dina = await barista('Дина Петрова', 'dina', this.shore);
+  this.dina = await employee('Дина Петрова', 'dina', this.shore);
   await assignShop(this.dina, this.mill);
   await shift(this.mill, this.dina, 0, true);
 });
 
 Given('во вторник у Бориса опубликована смена в «Береге», а смена Егора пока в черновике', async function () {
-  const boris = await barista('Борис Морозов', 'boris', this.shore);
-  const egor = await barista('Егор Серов', 'egor', this.shore);
+  const boris = await employee('Борис Морозов', 'boris', this.shore);
+  const egor = await employee('Егор Серов', 'egor', this.shore);
   await shift(this.shore, boris, 1, true);
   await shift(this.shore, egor, 1, false);
-  const outsider = await barista('Илья Портов', 'ilya', this.outside);
+  const outsider = await employee('Илья Портов', 'ilya', this.outside);
   await shift(this.outside, outsider, 0, true);
 });
 

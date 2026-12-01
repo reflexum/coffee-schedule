@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Given, When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';
-import { barista, manager, shop } from './support.mjs';
+import { employee, manager, shop } from './support.mjs';
 
 async function pictureHash(image) {
   await expect(image).toBeVisible();
@@ -14,7 +14,7 @@ async function pictureHash(image) {
 
 Given('Ирина работает бариста в кофейне «Сквер»', async function () {
   this.square = await shop('Сквер');
-  this.irina = await barista('Ирина Касаткина', 'irina', this.square);
+  this.irina = await employee('Ирина Касаткина', 'irina', this.square);
 });
 
 When('Ирина входит и открывает свой профиль', async function () {

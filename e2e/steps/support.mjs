@@ -36,10 +36,20 @@ export async function shop(name) {
   return post('/shops', { name, address: 'Набережная, 8', timeZoneId: 'UTC', openingTime: '08:00:00', closingTime: '14:00:00' });
 }
 
-export async function barista(name, slug, primaryShop) {
-  const login = { email: slug + '@team.example', password: password() };
-  const employee = await post('/employees', { ...login, fullName: name, phone: '+7' + String(nextEmployeeNumber++).padStart(10, '0'), position: 'Barista', primaryCoffeeShopId: primaryShop.id });
-  return { ...login, id: employee.id, name };
+export function account(slug) {
+  return {
+    email: slug + '@team.example',
+    password: password(),
+    phone: '+7' + String(nextEmployeeNumber++).padStart(10, '0'),
+  };
+}
+
+export async function employee(name, slug, primaryShop, position = 'Barista') {
+  const login = account(slug);
+  const created = await post('/employees', {
+    ...login, fullName: name, position, primaryCoffeeShopId: primaryShop?.id,
+  });
+  return { ...login, id: created.id, name };
 }
 
 export function assignShop(employee, additionalShop) {
@@ -52,10 +62,12 @@ export function preferredMonday(employee) {
   });
 }
 
-export async function shift(coffeeShop, employee, offset, publish) {
+export async function shift(coffeeShop, employee, offset, publish, {
+  startsAt = day(offset) + 'T08:00:00Z', endsAt = day(offset) + 'T14:00:00Z',
+} = {}) {
   const created = await post('/shifts', {
     coffeeShopId: coffeeShop.id, assignedEmployeeId: employee.id, requiredPosition: 'Barista',
-    startsAt: day(offset) + 'T08:00:00Z', endsAt: day(offset) + 'T14:00:00Z',
+    startsAt, endsAt,
   });
   if (publish) await post('/shifts/' + created.id + '/publish');
 }
@@ -81,7 +93,7 @@ class ScheduleWorld extends World {
   async submitLogin(account) {
     await this.page.getByRole('textbox', { name: /Рабочая почта/ }).fill(account.email);
     await this.page.locator('input[autocomplete="current-password"]').fill(account.password);
-    const response = this.page.waitForResponse(r => r.url() === apiOrigin + '/api/v1/auth/login');
+    const response = this.page.waitForResponse(r => r.url() === apiOrigin + '/api/v1/auth/login' && r.request().method() === 'POST');
     await this.page.getByRole('button', { name: 'Войти', exact: true }).click();
     return response;
   }
@@ -91,6 +103,11 @@ class ScheduleWorld extends World {
     expect(response.status()).toBe(200);
     this.token = (await response.json()).accessToken;
     await expect(this.page.getByRole('button', { name: 'Выйти из аккаунта' })).toBeVisible();
+  }
+
+  async openAs(account, mobile = false) {
+    await this.open(mobile);
+    await this.login(account);
   }
 
   async chooseShop(name) {
