@@ -360,6 +360,22 @@ public class ShiftsEndpointsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(fix.Reason, history[^1].Reason);
         Assert.Equal(12, history[^1].Before!.LatenessMinutes);
         Assert.Equal(start, history[^1].After.ActualStartUtc);
+
+        var schedule = $"/api/v1/shops/{shop.Id}/shifts?from={Uri.EscapeDataString(start.AddHours(-1).ToString("O"))}" +
+            $"&to={Uri.EscapeDataString(start.AddHours(7).ToString("O"))}";
+        var colleagueEmail = "vera@coffee.test";
+        (await _client.PostAsJsonAsync("/api/v1/employees", new CreateEmployeeRequest(
+            "Вера", colleagueEmail, "+79999999003", Position.Barista, shop.Id, password), JsonOptions)).EnsureSuccessStatusCode();
+        using var colleague = _factory.CreateClient();
+        await _factory.LoginAsAsync(colleague, colleagueEmail, password);
+        var visibleShift = Assert.Single((await colleague.GetFromJsonAsync<ShiftResponse[]>(schedule, JsonOptions))!);
+        Assert.Equal(id, visibleShift.Id);
+        Assert.Null(visibleShift.Attendance);
+        var ownShift = Assert.Single((await barista.GetFromJsonAsync<ShiftResponse[]>(schedule, JsonOptions))!);
+        Assert.Equal(start, ownShift.Attendance!.ActualStartUtc);
+        var compact = Assert.Single((await colleague.GetFromJsonAsync<JsonElement[]>(schedule + "&compact=true"))!);
+        Assert.False(compact.TryGetProperty("attendance", out _));
+        Assert.False(compact.TryGetProperty("actualStartUtc", out _));
     }
 
     private static string CandidatesUrl(Guid shopId, DateTimeOffset start, DateTimeOffset end) =>
