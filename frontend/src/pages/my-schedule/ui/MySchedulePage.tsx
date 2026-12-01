@@ -6,6 +6,7 @@ import { ru } from 'date-fns/locale';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MapPin, Phone, Users } from 'lucide-react';
 import { positionLabels, workforceQueryKeys } from '@/entities/workforce';
 import { dateKey, loadWeek, monday, timeRange, type WeekShift } from '../model/week';
+import { AttendanceActions } from './AttendanceActions';
 import { ShopSchedule } from './ShopSchedule';
 import css from './schedule.module.css';
 
@@ -32,6 +33,7 @@ function ShiftRow({ shift }: { shift: WeekShift }) {
       <div>
         <Text fw={650}>{shift.coffeeShopName}</Text>
         <div className={css.address}><MapPin size={15} aria-hidden />{shift.coffeeShopAddress}</div>
+        <AttendanceActions shift={shift} />
         {shift.notes && <p className={css.note}>{shift.notes}</p>}
         {shift.coworkers.length > 0 && (
           <details className={css.coworkers}>

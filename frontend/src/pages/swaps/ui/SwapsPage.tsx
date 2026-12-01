@@ -96,6 +96,7 @@ export function SwapsPage({ session }: { session: Session }) {
                 <SwapShiftDetails shift={request.offeredShift} label={manager ? 'Смена инициатора' : outgoing ? 'Ваша смена' : 'Смена коллеги'} />
                 <SwapShiftDetails shift={request.targetShift} label={manager ? 'Запрошенная смена' : outgoing ? 'Смена коллеги' : 'Ваша смена'} />
               </div>
+              {canApprove && request.warnings?.map(warning => <Alert key={warning} color="orange">{warning}</Alert>)}
               {(canRespond || canApprove) && <Group gap="xs">
                 <Button disabled={action.isPending} onClick={() => action.mutate({ id: request.id, decision: canRespond ? 'peer-accept' : 'approve' })}>
                   {canRespond ? 'Согласиться' : 'Одобрить'}

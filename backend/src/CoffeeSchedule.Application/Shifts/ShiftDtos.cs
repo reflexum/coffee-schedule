@@ -36,7 +36,11 @@ public sealed record ShiftResponse(
     ShiftStatus Status,
     string? Notes,
     DateTimeOffset? PublishedAtUtc,
-    IReadOnlyList<string>? Warnings = null);
+    IReadOnlyList<string>? Warnings = null,
+    AttendanceResponse? Attendance = null);
+
+public sealed record ShopCalendarShift(Guid Id, DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc, Position RequiredPosition,
+    Guid? AssignedEmployeeId, string? AssignedEmployeeName, string? AssignedEmployeeAvatar, Position? AssignedEmployeePosition);
 
 public sealed record PublishScheduleResponse(
     Guid CoffeeShopId,
@@ -45,7 +49,7 @@ public sealed record PublishScheduleResponse(
 
 public sealed record AssignmentCandidateResponse(
     Guid EmployeeId, string FullName, Position Position,
-    IReadOnlyList<BusyShiftResponse> BusyShifts, IReadOnlyList<AssignmentPreferenceResponse> Preferences, string? Avatar);
+    IReadOnlyList<BusyShiftResponse> BusyShifts, IReadOnlyList<AssignmentPreferenceResponse> Preferences, string? Avatar, bool MedicalExpired);
 
 public sealed record BusyShiftResponse(string CoffeeShopName, DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc);
 

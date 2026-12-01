@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Divider, Group, Modal, Radio, Skeleton, Stack, Text } from '@mantine/core';
-import { SwapShiftDetails, swapQueryKey, swapShiftTime, type ShiftSwap, type SwapShift } from '@/entities/shift-swap';
+import { shiftTimeRange } from '@/shared/lib/shift-time-range';
+import { SwapShiftDetails, swapQueryKey, type ShiftSwap, type SwapShift } from '@/entities/shift-swap';
 import { api } from '@/shared/api';
 
 export function OfferSwapDialog({ target, employeeId, onClose }: { target: SwapShift; employeeId: string; onClose: () => void }) {
@@ -39,7 +40,7 @@ export function OfferSwapDialog({ target, employeeId, onClose }: { target: SwapS
         ? <Radio.Group label="Ваша смена для обмена" value={selectedId} onChange={setSelectedId}>
             <Stack mt="xs" gap="md">
               {options.data.map(shift => <Radio key={shift.id} value={shift.id} disabled={create.isPending}
-                label={swapShiftTime(shift)} description={shift.coffeeShopName} />)}
+                label={shiftTimeRange(shift)} description={shift.coffeeShopName} />)}
             </Stack>
           </Radio.Group>
         : <Text size="sm">У вас нет подходящих смен для обмена с этим сотрудником.</Text>)}

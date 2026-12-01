@@ -53,6 +53,7 @@ export function CandidatePicker({ candidates, selected, zone, disabled, allowUna
         <span className={styles.personBody} id={'availability-' + person.employeeId}>
           <strong>{person.fullName}</strong>
           <span className={styles.role}>{positionLabels[person.position]}</span>
+          {person.medicalExpired && <span className={styles.unavailable}>На дату смены просрочен медосмотр</span>}
           {person.busyShifts.map((s, i) => <span key={i} className={styles.busy}>
             <Clock3 size={14}/><span>Занят · {s.coffeeShopName} · {busyWindow(s.startsAtUtc, s.endsAtUtc, zone)}</span>
           </span>)}

@@ -16,6 +16,19 @@ public sealed class EmployeesController(
     ProfileService profile,
     ICurrentUserService currentUserService) : ControllerBase
 {
+    [HttpGet("me")]
+    public Task<ProfileResponse> GetMyProfile(CancellationToken cancellationToken) => profile.GetAsync(cancellationToken);
+
+    [HttpGet("{employeeId:guid}/documents")]
+    [Authorize(Roles = nameof(Position.Manager))]
+    public Task<EmployeeDocuments> GetDocuments(Guid employeeId, CancellationToken cancellationToken) =>
+        profile.GetDocumentsAsync(employeeId, cancellationToken);
+
+    [HttpPut("{employeeId:guid}/documents")]
+    [Authorize(Roles = nameof(Position.Manager))]
+    public Task<EmployeeDocuments> UpdateDocuments(Guid employeeId, UpdateDocumentsRequest request, CancellationToken cancellationToken) =>
+        profile.UpdateDocumentsAsync(employeeId, request, cancellationToken);
+
     [HttpGet]
     [Authorize(Roles = $"{nameof(Position.Manager)},{nameof(Position.ShiftLead)}")]
     public async Task<ActionResult<IReadOnlyList<EmployeeResponse>>> GetAll(CancellationToken cancellationToken)

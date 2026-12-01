@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Notifications;
 using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeSchedule.Application.Shifts;
 
-public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService assignments)
+public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService assignments, INotificationService notifications)
 {
     public async Task<ShiftResponse> CreateAsync(
         CreateShiftRequest request,
@@ -44,8 +45,8 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                 excludeShiftId: null,
                 cancellationToken);
 
-            warnings = await assignments.GetPreferenceConflictWarningsAsync(
-                employee.Id,
+            warnings = await assignments.GetAssignmentWarningsAsync(
+                employee,
                 shop.TimeZoneId,
                 shift.StartsAtUtc,
                 shift.EndsAtUtc,
@@ -84,20 +85,22 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                 excludeShiftId: shift.Id,
                 cancellationToken);
 
-            warnings = await assignments.GetPreferenceConflictWarningsAsync(
-                employee.Id,
+            warnings = await assignments.GetAssignmentWarningsAsync(
+                employee,
                 shift.CoffeeShop.TimeZoneId,
                 startsAtUtc,
                 endsAtUtc,
                 cancellationToken);
         }
 
+        var before = PublishedAssignment.From(shift, shift.CoffeeShop);
         shift.UpdateSchedule(
             request.StartsAt,
             request.EndsAt,
             request.RequiredPosition,
             request.AssignedEmployeeId,
             request.Notes);
+        notifications.ShiftChanged(before, PublishedAssignment.From(shift, shift.CoffeeShop));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -114,7 +117,9 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             .FirstOrDefaultAsync(x => x.Id == shiftId, cancellationToken)
             ?? throw new NotFoundException($"Смена '{shiftId}' не найдена.");
 
+        var before = PublishedAssignment.From(shift, shift.CoffeeShop);
         shift.Publish();
+        notifications.ShiftChanged(before, PublishedAssignment.From(shift, shift.CoffeeShop));
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee);
@@ -140,6 +145,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc)
             .OrderBy(x => x.StartsAtUtc)
+            .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         if (draftShifts.Any(x => x.AssignedEmployeeId is null))
@@ -152,6 +158,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         foreach (var shift in draftShifts)
         {
             shift.Publish(publishedAt);
+            notifications.ShiftChanged(null, PublishedAssignment.From(shift, shop));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -173,13 +180,44 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             .FirstOrDefaultAsync(x => x.Id == shiftId, cancellationToken)
             ?? throw new NotFoundException($"Смена '{shiftId}' не найдена.");
 
+        var before = PublishedAssignment.From(shift, shift.CoffeeShop);
         shift.Cancel();
+        notifications.ShiftChanged(before, null);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee);
     }
 
     public async Task<IReadOnlyList<ShiftResponse>> GetShopScheduleAsync(
+        Guid coffeeShopId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        ShiftStatus? status,
+        Guid? restrictedToEmployee,
+        CancellationToken cancellationToken = default)
+    {
+        var query = await GetShopShiftsQueryAsync(coffeeShopId, from, to, status, restrictedToEmployee, cancellationToken);
+        var shifts = await query.Include(x => x.CoffeeShop).Include(x => x.AssignedEmployee).ToListAsync(cancellationToken);
+        return shifts.Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee,
+            includeAttendance: !restrictedToEmployee.HasValue || s.AssignedEmployeeId == restrictedToEmployee)).ToList();
+    }
+
+    public async Task<IReadOnlyList<ShopCalendarShift>> GetShopCalendarAsync(
+        Guid coffeeShopId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        ShiftStatus? status,
+        Guid? restrictedToEmployee,
+        CancellationToken cancellationToken = default)
+    {
+        var query = await GetShopShiftsQueryAsync(coffeeShopId, from, to, status, restrictedToEmployee, cancellationToken);
+        return await query.Select(s => new ShopCalendarShift(s.Id, s.StartsAtUtc, s.EndsAtUtc, s.RequiredPosition,
+            s.AssignedEmployeeId, s.AssignedEmployee == null ? null : s.AssignedEmployee.FullName,
+            EmployeeAvatar.ToDataUrl(s.AssignedEmployee == null ? null : s.AssignedEmployee.AvatarJpeg),
+            s.AssignedEmployee == null ? null : s.AssignedEmployee.Position)).ToListAsync(cancellationToken);
+    }
+
+    private async Task<IQueryable<Shift>> GetShopShiftsQueryAsync(
         Guid coffeeShopId,
         DateTimeOffset from,
         DateTimeOffset to,
@@ -212,8 +250,6 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
 
         var query = dbContext.Shifts
             .AsNoTracking()
-            .Include(x => x.CoffeeShop)
-            .Include(x => x.AssignedEmployee)
             .Where(x => x.CoffeeShopId == coffeeShopId
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc);
@@ -227,20 +263,15 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             query = query.Where(x => x.Status == status.Value);
         }
 
-        var shifts = await query
-            .OrderBy(x => x.StartsAtUtc)
-            .ToListAsync(cancellationToken);
-
-        return shifts
-            .Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee))
-            .ToList();
+        return query.OrderBy(s => s.StartsAtUtc).ThenBy(s => s.Id);
     }
 
     private static ShiftResponse MapToResponse(
         Shift shift,
         string coffeeShopName,
         Employee? assignedEmployee,
-        IReadOnlyList<string>? warnings = null) =>
+        IReadOnlyList<string>? warnings = null,
+        bool includeAttendance = true) =>
         new(
             shift.Id,
             shift.CoffeeShopId,
@@ -255,5 +286,6 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             shift.Status,
             shift.Notes,
             shift.PublishedAtUtc,
-            warnings is { Count: > 0 } ? warnings : null);
+            warnings is { Count: > 0 } ? warnings : null,
+            includeAttendance ? AttendanceResponse.From(shift) : null);
 }

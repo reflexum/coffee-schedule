@@ -141,6 +141,50 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         Assert.Equal(newAvatar, Assert.Single(published.EnumerateArray()).GetProperty("assignedEmployeeAvatar").GetString());
     }
 
+    [Fact]
+    public async Task DocumentsArePrivateAndExpiredMedicalExamWarnsWithoutBlockingAssignment()
+    {
+        await using var app = new ApiTestWebApplicationFactory(postgres);
+        using var manager = app.CreateClient();
+        var boss = await app.AuthenticateAsManagerAsync(manager);
+        var (id, shop) = await CreateBaristaAsync(manager);
+        using var barista = app.CreateClient();
+        await app.LoginAsAsync(barista, BaristaEmail, Password);
+        const string me = "/api/v1/employees/me";
+        var route = $"/api/v1/employees/{id}/documents";
+        var blank = (await barista.GetFromJsonAsync<JsonElement>(me)).GetProperty("documents");
+        Assert.Equal("Unknown", blank.GetProperty("medicalStatus").GetString());
+        var data = new { medicalValidUntil = "2024-12-01", certificationLevel = " II ", lastDocumentCheck = "2024-11-01" };
+        Assert.Equal(HttpStatusCode.Forbidden, (await barista.PutAsJsonAsync(route, data)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await barista.GetAsync($"/api/v1/employees/{boss.EmployeeId}/documents")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await manager.PutAsJsonAsync(route, data with { lastDocumentCheck = "9999-12-31" })).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await manager.PutAsJsonAsync(route, data with { certificationLevel = new string('A', 101) })).StatusCode);
+        (await manager.PutAsJsonAsync(route, data)).EnsureSuccessStatusCode();
+        var documents = (await barista.GetFromJsonAsync<JsonElement>(me)).GetProperty("documents");
+        Assert.Equal("Expired", documents.GetProperty("medicalStatus").GetString());
+        Assert.Equal("II", documents.GetProperty("certificationLevel").GetString());
+
+        // Midnight in this shop is 21:00 UTC. The last instant worked still falls on December 1.
+        var request = new
+        {
+            coffeeShopId = shop,
+            assignedEmployeeId = id,
+            requiredPosition = "Barista",
+            startsAt = "2024-12-01T18:00:00Z",
+            endsAt = "2024-12-01T21:00:00Z"
+        };
+        var created = await manager.PostAsJsonAsync("/api/v1/shifts", request);
+        created.EnsureSuccessStatusCode();
+        var shift = await created.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, shift.GetProperty("warnings").ValueKind);
+        var updated = await manager.PutAsJsonAsync($"/api/v1/shifts/{shift.GetProperty("id").GetGuid()}", request with { endsAt = "2024-12-01T21:01:00Z" });
+        updated.EnsureSuccessStatusCode();
+        Assert.Contains("медосмотр", (await updated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings")[0].GetString());
+        Assert.True((await GetCandidateAsync(manager, shop)).GetProperty("medicalExpired").GetBoolean());
+    }
+
     private static async Task<(Guid EmployeeId, Guid ShopId)> CreateBaristaAsync(HttpClient manager)
     {
         var shop = await manager.PostAsJsonAsync("/api/v1/shops", new

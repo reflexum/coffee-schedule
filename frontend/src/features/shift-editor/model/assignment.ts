@@ -9,6 +9,7 @@ export interface AssignmentCandidate {
   fullName: string;
   avatar?: string | null;
   position: Position;
+  medicalExpired?: boolean;
   busyShifts: { coffeeShopName: string; startsAtUtc: string; endsAtUtc: string }[];
   preferences: CandidatePreference[];
 }

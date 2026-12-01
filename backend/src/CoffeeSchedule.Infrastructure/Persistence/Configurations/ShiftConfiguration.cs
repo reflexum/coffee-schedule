@@ -24,6 +24,7 @@ internal sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
             .HasMaxLength(32);
 
         builder.Property(x => x.AssignmentVersion).IsConcurrencyToken();
+        builder.Property(x => x.UpdatedAtUtc).IsConcurrencyToken();
 
         builder.Property(x => x.Status)
             .IsRequired()

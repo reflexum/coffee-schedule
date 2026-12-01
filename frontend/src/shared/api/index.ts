@@ -25,6 +25,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const headers = new Headers(options.headers);
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (options.body) headers.set('Content-Type', 'application/json');
+  const wantsCsv = headers.get('Accept') === 'text/csv';
   const route = '/api/v1' + path;
   let status: number;
   let data: unknown;
@@ -37,15 +38,19 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
         method: options.method ?? 'GET',
         headers: Object.fromEntries(headers),
         data: typeof options.body === 'string' ? JSON.parse(options.body) : undefined,
+        responseType: wantsCsv ? 'arraybuffer' : undefined,
         connectTimeout: 12000,
         readTimeout: 20000,
       });
       status = response.status;
       const contentType = new Headers(response.headers).get('content-type');
-      // Native transports may return RFC 7807 bodies as text.
-      data = typeof response.data === 'string' && response.data && contentType?.includes('json')
-        ? JSON.parse(response.data)
-        : response.data;
+      data = response.data;
+      if (wantsCsv && typeof data === 'string' && (contentType?.includes('text/csv')
+        || (contentType?.includes('json') && !data.trimStart().startsWith('{')))) {
+        // Binary transport preserves CRLF and embedded line breaks on Android.
+        data = new TextDecoder().decode(Uint8Array.from(atob(data), c => c.charCodeAt(0)));
+      }
+      if (typeof data === 'string' && data && contentType?.includes('json')) data = JSON.parse(data);
     } else {
       const localApi = new URL(window.location.origin);
       localApi.port = '5118';
@@ -54,6 +59,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       status = response.status;
       const body = await response.text();
       if (body && response.headers.get('content-type')?.includes('json')) data = JSON.parse(body);
+      else if (response.ok && wantsCsv && response.headers.get('content-type')?.includes('text/csv')) data = body;
       else if (response.ok && body) throw new Error('Unexpected response');
     }
   } catch (error) {

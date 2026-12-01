@@ -5,6 +5,7 @@ using CoffeeSchedule.Api.Filters;
 using CoffeeSchedule.Api.Services;
 using CoffeeSchedule.Application;
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Reports;
 using CoffeeSchedule.Infrastructure;
 using CoffeeSchedule.Infrastructure.Authentication;
 using CoffeeSchedule.Infrastructure.Persistence;
@@ -15,6 +16,14 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddOptions<CoffeeSchedule.Application.Shifts.AttendanceSettings>()
+    .BindConfiguration("Attendance")
+    .Validate(settings => settings.GraceMinutes >= 0, "Порог опоздания должен быть неотрицательным.").ValidateOnStart();
+
+builder.Services.AddOptions<ReportSettings>().BindConfiguration("Reports", binder => binder.ErrorOnUnknownConfiguration = true)
+    .Validate(r => r.Shops.All(s => Guid.TryParseExact(s.Key, "D", out _) && s.Value.NightStart != s.Value.NightEnd),
+        "Для каждого календаря укажите UUID кофейни и различное начало и окончание ночного интервала.")
+    .ValidateOnStart();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -45,6 +54,7 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 
 var webOrigins = builder.Configuration["CORS_ALLOWED_ORIGINS"]?
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
@@ -60,7 +70,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
             && uri.IsLoopback && uri.Scheme is "http" or "https");
     }
 
-    policy.AllowAnyHeader().AllowAnyMethod();
+    policy.AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("ETag");
 }));
 
 builder.Services.AddProblemDetails(options =>
@@ -105,6 +115,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+app.UseWhen(context => context.GetEndpoint()?.Metadata.GetMetadata<ScheduleResponseAttribute>() is not null,
+    schedule => schedule.UseResponseCompression());
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

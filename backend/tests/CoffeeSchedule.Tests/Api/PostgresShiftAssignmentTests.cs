@@ -78,6 +78,10 @@ public class PostgresShiftAssignmentTests(PostgresFixture postgres)
             results.Select(r => r.StatusCode).Order());
         var assigned = await db.Shifts.AsNoTracking().SingleAsync(s => s.AssignedEmployeeId == employee.Id);
 
+        // The rejected assignment left neither a shift nor an audit row, and retrying the
+        // deadlock in the successful request recorded its assignment exactly once.
+        Assert.Equal(editDrafts ? 3 : 1, await db.ShiftChangeLogs.CountAsync());
+        Assert.Single(await db.ShiftChangeLogs.Where(log => log.ActorId != null).ToListAsync());
         (await client1.PostAsync($"/api/v1/shifts/{assigned.Id}/publish", null)).EnsureSuccessStatusCode();
         var adjacent = new CreateShiftRequest(firstShop.Id, assigned.EndsAtUtc, assigned.EndsAtUtc.AddHours(2),
             Position.Barista, employee.Id, null);

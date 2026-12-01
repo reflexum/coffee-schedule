@@ -1,3 +1,4 @@
+using CoffeeSchedule.Api.Filters;
 using CoffeeSchedule.Application.Abstractions;
 using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Enums;
@@ -16,18 +17,22 @@ public sealed class ShiftsController(
     ShiftAssignmentService assignments,
     ICurrentUserService currentUserService) : ControllerBase
 {
+    [ScheduleResponse]
     [HttpGet("shops/{shopId:guid}/shifts")]
-    public async Task<ActionResult<IReadOnlyList<ShiftResponse>>> GetShopSchedule(
+    public async Task<IActionResult> GetShopSchedule(
         Guid shopId,
         [FromQuery] DateTimeOffset from,
         [FromQuery] DateTimeOffset to,
         [FromQuery] ShiftStatus? status,
+        [FromQuery] bool compact,
         CancellationToken cancellationToken)
     {
         var canViewDrafts = currentUserService.Position is Position.Manager or Position.ShiftLead;
         Guid? reader = canViewDrafts ? null : currentUserService.EmployeeId
             ?? throw new UnauthorizedException("Не удалось определить текущего сотрудника.");
 
+        if (compact)
+            return Ok(await shiftService.GetShopCalendarAsync(shopId, from, to, status, reader, cancellationToken));
         var shifts = await shiftService.GetShopScheduleAsync(shopId, from, to, status, reader, cancellationToken);
         return Ok(shifts);
     }

@@ -1,3 +1,4 @@
+import type { Attendance } from '@/entities/attendance';
 import { addDays, format, startOfWeek } from 'date-fns';
 import { api } from '@/shared/api';
 import type { Position } from '@/entities/workforce';
@@ -13,6 +14,7 @@ interface Coworker {
 }
 
 interface MyShift {
+  attendance?: Attendance | null;
   shiftId: string;
   coffeeShopName: string;
   coffeeShopAddress: string;

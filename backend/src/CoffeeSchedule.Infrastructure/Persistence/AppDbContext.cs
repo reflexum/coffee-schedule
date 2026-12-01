@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,8 @@ using Npgsql;
 
 namespace CoffeeSchedule.Infrastructure.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUserService? user = null,
+    ShiftCorrectionContext? correction = null, TimeProvider? clock = null)
     : DbContext(options), IAppDbContext
 {
     public DbSet<CoffeeShop> CoffeeShops => Set<CoffeeShop>();
@@ -17,6 +19,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Employee> Employees => Set<Employee>();
 
     public DbSet<EmployeeShopAccess> EmployeeShopAccesses => Set<EmployeeShopAccess>();
+
+    public DbSet<EmployeeNotification> Notifications => Set<EmployeeNotification>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.AddInterceptors(new ShiftAuditInterceptor(user, correction, clock ?? TimeProvider.System));
+
+    public DbSet<ShiftChangeLog> ShiftChangeLogs => Set<ShiftChangeLog>();
 
     public DbSet<Shift> Shifts => Set<Shift>();
 

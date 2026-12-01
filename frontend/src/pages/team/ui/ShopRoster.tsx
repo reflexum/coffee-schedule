@@ -18,11 +18,12 @@ interface RosterProps {
   onNewEmployee: () => void;
   onAddExisting: () => void;
   onGrant: (employee: Employee) => void;
+  onDocuments: (employee: Employee) => void;
   onPassword: (employee: Employee) => void;
 }
 
 export function ShopRoster({ group, shops, canManage, canAssign, search, message, onClose, onSearch,
-  onNewEmployee, onAddExisting, onGrant, onPassword }: RosterProps) {
+  onNewEmployee, onAddExisting, onGrant, onDocuments, onPassword }: RosterProps) {
   const mobile = useMediaQuery(compactLayoutQuery);
   const matches = group.people.filter(person => findEmployee(person, search.trim().toLocaleLowerCase('ru')));
   const shop = group.shop;
@@ -68,6 +69,7 @@ export function ShopRoster({ group, shops, canManage, canAssign, search, message
                 <MoreHorizontal size={18} />
               </ActionIcon></Menu.Target>
               <Menu.Dropdown>
+                <Menu.Item onClick={() => onDocuments(person)}>Документы</Menu.Item>
                 {canGrant && <Menu.Item leftSection={<MapPin size={15} />} onClick={() => onGrant(person)}>Закрепить за кофейней</Menu.Item>}
                 <Menu.Item leftSection={<KeyRound size={15} />} onClick={() => onPassword(person)}>Задать пароль</Menu.Item>
               </Menu.Dropdown>

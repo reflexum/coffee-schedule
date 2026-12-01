@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,7 @@ public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timePr
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc)
             .OrderBy(x => x.StartsAtUtc)
+            .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         if (myShifts.Count == 0)
@@ -76,6 +78,7 @@ public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timePr
                         && x.StartsAtUtc < maxEnd
                         && minStart < x.EndsAtUtc)
             .OrderBy(x => x.StartsAtUtc)
+            .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         var shifts = myShifts.Select(shift =>
@@ -106,7 +109,8 @@ public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timePr
                 shift.EndsAtUtc,
                 shift.RequiredPosition,
                 shift.Notes,
-                coworkers);
+                coworkers,
+                AttendanceResponse.From(shift));
         }).ToList();
 
         var totalHours = Math.Round(

@@ -49,7 +49,7 @@ function PublishedWeek({ shop, employeeId, canSwap }: { shop: ScheduleShop; empl
   const shifts = useQuery({
     queryKey: [...workforceQueryKeys.schedule, 'published-shop-week', employeeId, shop.id, from, to],
     queryFn: ({ signal }) => api<PublishedShift[]>(
-      `/shops/${shop.id}/shifts?${new URLSearchParams({ from, to, status: 'Published' })}`, { signal }),
+      `/shops/${shop.id}/shifts?${new URLSearchParams({ from, to, status: 'Published', compact: 'true' })}`, { signal }),
   });
   const columns = days.map(day => {
     const start = Date.parse(localMidnight(day, zone));

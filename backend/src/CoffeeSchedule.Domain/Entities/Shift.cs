@@ -3,7 +3,7 @@ using CoffeeSchedule.Domain.Exceptions;
 
 namespace CoffeeSchedule.Domain.Entities;
 
-public sealed class Shift
+public sealed partial class Shift
 {
     private Shift()
     {
@@ -118,6 +118,7 @@ public sealed class Shift
         if (StartsAtUtc != startsAtUtc || EndsAtUtc != endsAtUtc ||
             RequiredPosition != requiredPosition || AssignedEmployeeId != assignedEmployeeId)
         {
+            RequireUnstarted();
             AssignmentVersion++;
         }
 
@@ -147,6 +148,7 @@ public sealed class Shift
         }
 
         var now = publishedAtUtc ?? DateTimeOffset.UtcNow;
+        AssignmentVersion++;
         Status = ShiftStatus.Published;
         PublishedAtUtc = now;
         UpdatedAtUtc = now;
@@ -159,6 +161,7 @@ public sealed class Shift
             throw new DomainException("Смена уже отменена.");
         }
 
+        RequireUnstarted();
         AssignmentVersion++;
         Status = ShiftStatus.Cancelled;
         UpdatedAtUtc = updatedAtUtc ?? DateTimeOffset.UtcNow;

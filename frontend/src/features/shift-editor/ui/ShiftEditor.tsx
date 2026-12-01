@@ -11,6 +11,9 @@ import { api, ApiError } from '@/shared/api';
 import { compactLayoutQuery } from '@/shared/lib/layout';
 import { readableTimeZone } from '@/shared/lib/time-zone';
 import { positionLabels, type CoffeeShop, type Position } from '@/entities/workforce';
+import { useSession } from '@/entities/session';
+import { ShiftHistory } from './ShiftHistory';
+import { AttendanceCorrection } from './AttendanceCorrection';
 import { getCandidates } from '../model/assignment';
 import { instant, pickerFormat } from '../model/shift-time';
 import { shiftStatusLabels, type Shift } from '../model/shift';
@@ -41,6 +44,8 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
   const [error, setError] = useState('');
   const compact = useMediaQuery(compactLayoutQuery);
   const shortViewport = useMediaQuery('(max-height: 34em)');
+  const session = useSession();
+  const started = !!shift?.attendance?.actualStartUtc;
   const readOnly = shift?.status === 'Cancelled';
   const isPublished = shift?.status === 'Published';
   const form = useForm({
@@ -61,7 +66,7 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
   const validWindow = duration > 0 && duration <= 24 * 60 * 60 * 1000;
   const query = useQuery({
     queryKey: ['assignment-candidates', shop.id, start, end, requiredPosition, shift?.id],
-    enabled: !!start && !!end && validWindow && !readOnly,
+    enabled: !!start && !!end && validWindow && !readOnly && !started,
     staleTime: 0,
     queryFn: ({ signal }) => getCandidates(shop.id, start!, end!, requiredPosition, shift?.id, signal),
   });
@@ -73,7 +78,7 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
   }, [employeeId, candidatesReady, query.data, initialEmployeeId, setFieldValue]);
   const chosen = query.data?.find(p => p.employeeId === employeeId);
   const chosenAvailable = candidatesReady && !!chosen && chosen.busyShifts.length === 0;
-  const assignmentValid = employeeId === '' ? !isPublished : chosenAvailable;
+  const assignmentValid = started || (employeeId === '' ? !isPublished : chosenAvailable);
   const canSave = !pending && !readOnly && validWindow && assignmentValid && (!shift || form.isDirty());
 
   function setBoundary(field: 'startsAt' | 'endsAt', value: string | null) {
@@ -148,18 +153,18 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
                   popoverProps: { withinPortal: false, middlewares: { shift: { crossAxis: true } } } }}
                 popoverProps={{ withinPortal: false }} onClick={() => setOpenCalendar(field)}
                 onDropdownClose={() => setOpenCalendar(current => current === field ? null : current)}
-                disabled={disabled} value={form.values[field]}
+                disabled={disabled || started} value={form.values[field]}
                 onChange={value => setBoundary(field, value)}
                 error={field === 'endsAt' && !validWindow ? 'Проверьте интервал. Смена может длиться до 24 часов.' : undefined}
               />)}
             </div>
             <Select label="Требуемая должность" allowDeselect={false} value={requiredPosition}
-              data={roleOptions} disabled={disabled} onChange={value => { if (value) form.setFieldValue('requiredPosition', value as Position); }}/>
+              data={roleOptions} disabled={disabled || started} onChange={value => { if (value) form.setFieldValue('requiredPosition', value as Position); }}/>
             <Textarea label="Комментарий к смене" autosize minRows={2} maxLength={500} disabled={disabled} {...form.getInputProps('notes')} />
           </div>
           <div className={styles.assignment}>
             <h3>Сотрудник на смену</h3>
-            {readOnly ? <Text>{shift?.assignedEmployeeName || 'Без назначения'}</Text> : <>
+            {readOnly || started ? <Text>{shift?.assignedEmployeeName || 'Без назначения'}</Text> : <>
               {!validWindow && <Text size="sm" c="dimmed">Укажите начало и окончание смены для подбора сотрудников.</Text>}
               {validWindow && query.isError && <Alert color="red" title="Не удалось проверить занятость" role="alert">
                 {query.error.message}<div><Button type="button" size="compact-sm" variant="subtle" onClick={() => void query.refetch()}>Повторить</Button></div>
@@ -173,12 +178,17 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
             </>}
           </div>
         </div>
+        {shift && <>
+          {isPublished && Date.parse(shift.startsAtUtc) <= Date.now() && <AttendanceCorrection shift={shift} zone={zone}
+            canCorrect={session?.position === 'Manager'} onChanged={onChanged} />}
+          <div className={styles.history}><ShiftHistory id={shift.id} zone={zone} /></div>
+        </>}
       </div>
       {error && !confirmCancel && <div className={styles.feedback}>
         <Alert color="red" role="alert">{error}</Alert>
       </div>}
       {!readOnly && <div className={styles.footer}>
-        {shift && <Button type="button" variant="subtle" color="red" disabled={!!pending || confirmCancel} aria-label="Отменить смену"
+        {shift && !started && <Button type="button" variant="subtle" color="red" disabled={!!pending || confirmCancel} aria-label="Отменить смену"
           onClick={() => { setError(''); setConfirmCancel(true); }}>{compact ? 'Отменить' : 'Отменить смену'}</Button>}
         <Group gap="xs">
           {shift?.status === 'Draft' && <Button type="button" variant="light" disabled={!!pending || !chosenAvailable || form.isDirty()}

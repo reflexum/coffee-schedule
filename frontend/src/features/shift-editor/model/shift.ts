@@ -1,8 +1,10 @@
+import type { Attendance } from '@/entities/attendance';
 import type { Position } from '@/entities/workforce';
 
 type ShiftStatus = 'Draft' | 'Published' | 'Cancelled';
 
 export interface Shift {
+  attendance?: Attendance | null;
   id: string;
   coffeeShopId: string;
   coffeeShopName: string;

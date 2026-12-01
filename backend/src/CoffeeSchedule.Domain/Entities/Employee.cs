@@ -43,6 +43,26 @@ public sealed class Employee
 
     public Position Position { get; private set; }
 
+    public DateOnly? MedicalValidUntil { get; private set; }
+
+    public string? CertificationLevel { get; private set; }
+
+    public DateOnly? LastDocumentCheck { get; private set; }
+
+    public void UpdateDocuments(DateOnly? medicalValidUntil, string? certificationLevel, DateOnly? lastDocumentCheck, DateOnly today)
+    {
+        if (lastDocumentCheck > today)
+            throw new DomainException("Дата последней проверки не может быть в будущем.");
+
+        var level = certificationLevel?.Trim();
+        if (level?.Length > 100)
+            throw new DomainException("Уровень аттестации не может превышать 100 символов.");
+
+        MedicalValidUntil = medicalValidUntil;
+        CertificationLevel = string.IsNullOrEmpty(level) ? null : level;
+        LastDocumentCheck = lastDocumentCheck;
+    }
+
     public byte[]? AvatarJpeg { get; private set; }
 
     public string? PasswordHash { get; private set; }
