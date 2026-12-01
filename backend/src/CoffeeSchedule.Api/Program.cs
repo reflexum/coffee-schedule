@@ -46,6 +46,23 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+var webOrigins = builder.Configuration["CORS_ALLOWED_ORIGINS"]?
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+{
+    if (webOrigins.Length > 0)
+    {
+        policy.WithOrigins(webOrigins);
+    }
+    else
+    {
+        policy.SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+            && uri.IsLoopback && uri.Scheme is "http" or "https");
+    }
+
+    policy.AllowAnyHeader().AllowAnyMethod();
+}));
+
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -87,6 +104,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseRouting();
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 

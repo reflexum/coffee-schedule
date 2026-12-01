@@ -39,7 +39,7 @@ it('повторно загружает личное расписание пос
   expect(screen.getByText('08:00 — 14:00')).toBeInTheDocument();
   expect(screen.getByText('6 ч по плану')).toBeInTheDocument();
   expect(fetchSchedule).toHaveBeenCalledTimes(2);
-  expect(fetchSchedule.mock.calls[0][0]).toBe('/api/v1/schedule/my?from=2026-11-29T00%3A00%3A00Z&to=2026-12-08T00%3A00%3A00Z');
+  expect(fetchSchedule.mock.calls[0][0]).toBe('http://localhost:5118/api/v1/schedule/my?from=2026-11-29T00%3A00%3A00Z&to=2026-12-08T00%3A00%3A00Z');
 
   await user.click(screen.getByRole('button', { name: /среда, 2 декабря/i }));
   expect(screen.getByText('В этот день смен нет')).toBeInTheDocument();

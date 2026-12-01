@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs against a new, disposable database and a dynamically allocated HTTP port.
+# Runs against a new, disposable database and dynamically allocated HTTP ports.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,9 +11,9 @@ case "${1:-}" in
 esac
 
 export COMPOSE_PROJECT_NAME="coffee-smoke-$(openssl rand -hex 8)"
-export WEB_PORT=0 WEB_BIND_ADDRESS=127.0.0.1
+export WEB_PORT=0 API_PORT=0 WEB_BIND_ADDRESS=127.0.0.1
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)" JWT_SIGNING_KEY="$(openssl rand -hex 32)"
-unset POSTGRES_CONNECTION_STRING API_UPSTREAM
+unset POSTGRES_CONNECTION_STRING CORS_ALLOWED_ORIGINS VITE_API_ORIGIN
 
 error_file=$(mktemp)
 cleanup() {
@@ -25,20 +25,22 @@ trap cleanup EXIT
 
 "${compose[@]}" up -d --wait --wait-timeout 120 "${start[@]}"
 web="http://$("${compose[@]}" port frontend 8080)"
-curl -fsS "$web/planner" | grep -q 'id="root"'
-test "$(curl -fsS "$web/health/ready")" = Healthy
+api="http://$("${compose[@]}" port backend 8080)"
+curl -fsS "$web/" | grep -q 'id="root"'
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$web/health/ready")" = 404
+test "$(curl -fsS "$api/health/ready")" = Healthy
 
 login='{"email":"smoke@example.test","password":"isolated-smoke-account"}'
 manager=$(jq -c '. + {fullName:"Smoke Test", phone:"+70000000001"}' <<<"$login")
-# Check that nginx passes through the API error, including its response body.
-status=$(curl -sS --json "$login" -w '%{http_code}' -o "$error_file" "$web/api/v1/auth/login")
+# Check that the API returns ProblemDetails for an invalid login.
+status=$(curl -sS --json "$login" -w '%{http_code}' -o "$error_file" "$api/api/v1/auth/login")
 test "$status" = 401
 jq -e '.status == 401' "$error_file" >/dev/null
-curl -fsS --json "$manager" "$web/api/v1/auth/bootstrap" | jq -e '.position == "Manager"' >/dev/null
+curl -fsS --json "$manager" "$api/api/v1/auth/bootstrap" | jq -e '.position == "Manager"' >/dev/null
 
-# Recreate all containers on the same volume, then authenticate through nginx.
+# Recreate all containers on the same volume, then authenticate again.
 "${compose[@]}" down
 "${compose[@]}" up -d --wait --wait-timeout 120 --no-build --pull never
-web="http://$("${compose[@]}" port frontend 8080)"
-curl -fsS --json "$login" "$web/api/v1/auth/login" | jq -e '.accessToken | length > 0' >/dev/null
+api="http://$("${compose[@]}" port backend 8080)"
+curl -fsS --json "$login" "$api/api/v1/auth/login" | jq -e '.accessToken | length > 0' >/dev/null
 echo "OK: frontend, API, migrations and login after container recreation"

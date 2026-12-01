@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';
-import { assignShop, barista, day, manager, preferredMonday, shift, shop } from './support.mjs';
+import { apiOrigin, assignShop, barista, day, manager, preferredMonday, shift, shop } from './support.mjs';
 
 Given('у Анны две кофейни, и она хочет выйти в понедельник в «Берег»', async function () {
   this.shore = await shop('Берег');
@@ -83,7 +83,7 @@ When('Анна выбирает свою вторую кофейню и поне
 
 Then('она видит смену Дины и не получает график незакреплённой кофейни', async function () {
   await expect(this.page.getByRole('listitem').filter({ hasText: 'Дина Петрова' })).toContainText('08:00 — 14:00');
-  const response = await this.page.request.get('/api/v1/shops/' + this.outside.id + '/shifts', {
+  const response = await this.page.request.get(apiOrigin + '/api/v1/shops/' + this.outside.id + '/shifts', {
     headers: { Authorization: 'Bearer ' + this.token },
     params: { from: day(0) + 'T00:00:00Z', to: day(7) + 'T00:00:00Z' },
   });

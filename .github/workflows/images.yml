@@ -4,23 +4,19 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: images-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  group: images-${{ startsWith(github.ref, 'refs/tags/') && 'releases' || github.ref }}
   queue: max
 
 jobs:
   verify-images:
-    concurrency:
-      group: verify-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    outputs:
-      latest: ${{ steps.main.outputs.latest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,19 +24,13 @@ jobs:
 
       - run: scripts/smoke-compose.sh --build
 
-      - name: Check whether this revision is still on top of main
-        id: main
-        if: github.ref == 'refs/heads/main'
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const { data } = await github.rest.git.getRef({ ...context.repo, ref: 'heads/main' });
-            core.setOutput('latest', data.object.sha === context.sha);
-
   publish-images:
     name: Publish ${{ matrix.component }}
     needs: verify-images
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -73,10 +63,6 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}-${{ matrix.component }}
-          tags: |
-            type=sha,prefix=,format=long
-            type=raw,value=latest,enable=${{ needs.verify-images.outputs.latest }}
-          flavor: latest=false
 
       - name: Build and publish
         uses: docker/build-push-action@v7

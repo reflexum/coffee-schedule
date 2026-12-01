@@ -5,6 +5,7 @@ import { After, AfterAll, Before, BeforeAll, Status, World, setDefaultTimeout, s
 import { chromium, expect } from '@playwright/test';
 
 const origin = process.env.COFFEE_E2E_ORIGIN;
+export const apiOrigin = process.env.COFFEE_E2E_API_ORIGIN;
 let browser;
 let managerToken;
 let nextEmployeeNumber = 1;
@@ -26,7 +27,7 @@ async function post(path, body, token = managerToken) {
   const headers = {};
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(origin + '/api/v1' + path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const response = await fetch(apiOrigin + '/api/v1' + path, { method: 'POST', headers, body: JSON.stringify(body) });
   if (!response.ok) throw new Error('Создание исходных данных: POST ' + path + ' → ' + response.status);
   if (response.status !== 204) return response.json();
 }
@@ -80,7 +81,7 @@ class ScheduleWorld extends World {
   async submitLogin(account) {
     await this.page.getByRole('textbox', { name: /Рабочая почта/ }).fill(account.email);
     await this.page.locator('input[autocomplete="current-password"]').fill(account.password);
-    const response = this.page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/auth/login');
+    const response = this.page.waitForResponse(r => r.url() === apiOrigin + '/api/v1/auth/login');
     await this.page.getByRole('button', { name: 'Войти', exact: true }).click();
     return response;
   }
@@ -102,7 +103,7 @@ setWorldConstructor(ScheduleWorld);
 setDefaultTimeout(30_000);
 
 BeforeAll(async () => {
-  if (!origin) throw new Error('Запустите e2e/run.sh для подготовки изолированной базы.');
+  if (!origin || !apiOrigin) throw new Error('Запустите e2e/run.sh для подготовки изолированной базы.');
   const result = await post('/auth/bootstrap', { ...manager, fullName: 'Управляющий сети', phone: '+70000000000' });
   managerToken = result.accessToken;
   browser = await chromium.launch();
