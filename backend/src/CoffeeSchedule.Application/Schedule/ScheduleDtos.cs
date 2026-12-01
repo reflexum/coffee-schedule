@@ -1,3 +1,4 @@
+using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Enums;
 
 namespace CoffeeSchedule.Application.Schedule;
@@ -20,7 +21,8 @@ public sealed record MyShiftDto(
     DateTimeOffset EndsAtUtc,
     Position Role,
     string? Notes,
-    IReadOnlyList<ShiftCoworkerDto> Coworkers);
+    IReadOnlyList<ShiftCoworkerDto> Coworkers,
+    AttendanceResponse Attendance);
 
 public sealed record MyScheduleResponse(
     Guid EmployeeId,

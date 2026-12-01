@@ -283,6 +283,85 @@ public class ShiftsEndpointsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(new[] { "После перевода", "До перевода" }, result.Preferences.Select(p => p.Comment));
     }
 
+    [Fact]
+    public async Task History_CapturesPreviousAndNextValuesForEverySchedulingOperation()
+    {
+        var shop = await CreateShopAsync("Маяк", "Мира, 2");
+        var employee = await CreateEmployeeAsync("Анна Петрова", "anna@coffee.test", "+79999999001", Position.Barista, shop.Id);
+        var start = DateTimeOffset.UtcNow.Date.AddDays(2);
+        var create = await _client.PostAsJsonAsync("/api/v1/shifts",
+            new CreateShiftRequest(shop.Id, start, start.AddHours(4), Position.Barista, null, null), JsonOptions);
+        create.EnsureSuccessStatusCode();
+        var shift = (await create.Content.ReadFromJsonAsync<ShiftResponse>(JsonOptions))!;
+        var url = $"/api/v1/shifts/{shift.Id}";
+        (await _client.PutAsJsonAsync(url, new UpdateShiftRequest(start, start.AddHours(4),
+            Position.Barista, employee.Id, null), JsonOptions)).EnsureSuccessStatusCode();
+        (await _client.PutAsJsonAsync(url, new UpdateShiftRequest(start.AddHours(1), start.AddHours(4),
+            Position.Barista, employee.Id, "Открытие"), JsonOptions)).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync($"/api/v1/shops/{shop.Id}/schedule/publish",
+            new PublishScheduleRequest(start, start.AddDays(1)), JsonOptions)).EnsureSuccessStatusCode();
+        (await _client.PostAsync(url + "/cancel", null)).EnsureSuccessStatusCode();
+
+        var history = (await _client.GetFromJsonAsync<ShiftHistoryResponse[]>(url + "/history", JsonOptions))!;
+        Assert.Equal(["Created", "Reassigned", "Rescheduled", "Published", "Cancelled"], history.Select(e => e.Event));
+        Assert.All(history, e => Assert.Equal("Управляющий Тест", e.ActorName));
+        Assert.Null(history[0].Before);
+        Assert.Null(history[1].Before!.AssignedEmployeeId);
+        Assert.Equal(employee.Id, history[1].After.AssignedEmployeeId);
+        Assert.Equal("Анна Петрова", history[1].After.AssignedEmployeeName);
+        for (var i = 1; i < history.Length; i++)
+        {
+            Assert.Equal(history[i - 1].After, history[i].Before);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/v1/shifts/{Guid.NewGuid()}/history")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Attendance_UsesServerClockEnforcesOwnershipAndAuditsManagerCorrection()
+    {
+        var shop = await CreateShopAsync("Озеро", "Садовая, 6");
+        const string email = "anna@coffee.test";
+        const string password = "ShiftTest123!";
+        var person = await _client.PostAsJsonAsync("/api/v1/employees",
+            new CreateEmployeeRequest("Анна Петрова", email, "+79999999002", Position.Barista, shop.Id, password), JsonOptions);
+        var anna = (await person.Content.ReadFromJsonAsync<EmployeeResponse>(JsonOptions))!;
+        var start = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()).AddMinutes(-12);
+        var create = await _client.PostAsJsonAsync("/api/v1/shifts",
+            new CreateShiftRequest(shop.Id, start, start.AddHours(6), Position.Barista, anna.Id, null), JsonOptions);
+        var id = (await create.Content.ReadFromJsonAsync<ShiftResponse>(JsonOptions))!.Id;
+        var path = $"/api/v1/shifts/{id}";
+        using var barista = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await barista.PostAsync(path + "/check-in", null)).StatusCode);
+        await _factory.LoginAsAsync(barista, email, password);
+        Assert.Equal(HttpStatusCode.Conflict, (await barista.PostAsync(path + "/check-in", null)).StatusCode);
+        (await _client.PostAsync(path + "/publish", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsync(path + "/check-in", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await barista.PostAsync(path + "/check-out", null)).StatusCode);
+        var checkIn = await barista.PostAsync(path + "/check-in", null);
+        checkIn.EnsureSuccessStatusCode();
+        var attendance = (await checkIn.Content.ReadFromJsonAsync<AttendanceResponse>())!;
+        Assert.Equal(12, attendance.LatenessMinutes);
+        (await barista.PostAsync(path + "/check-in", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsync(path + "/cancel", null)).StatusCode);
+        (await barista.PostAsync(path + "/check-out", null)).EnsureSuccessStatusCode();
+        (await barista.PostAsync(path + "/check-out", null)).EnsureSuccessStatusCode();
+
+        var fix = new CorrectAttendanceRequest(start, start.AddMinutes(10), "Проверено время по журналу");
+        Assert.Equal(HttpStatusCode.Forbidden, (await barista.PutAsJsonAsync(path + "/attendance", fix)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await barista.GetAsync(path + "/history")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync(path + "/attendance", fix with { Reason = "  " })).StatusCode);
+        var corrected = await _client.PutAsJsonAsync(path + "/attendance", fix);
+        corrected.EnsureSuccessStatusCode();
+        Assert.Equal(0, (await corrected.Content.ReadFromJsonAsync<AttendanceResponse>())!.LatenessMinutes);
+        var history = (await _client.GetFromJsonAsync<ShiftHistoryResponse[]>(path + "/history", JsonOptions))!;
+        Assert.Equal(["Created", "Published", "CheckedIn", "CheckedOut", "AttendanceCorrected"], history.Select(e => e.Event));
+        Assert.Equal(anna.Id, history[2].ActorId);
+        Assert.Equal("Управляющий Тест", history[^1].ActorName);
+        Assert.Equal(fix.Reason, history[^1].Reason);
+        Assert.Equal(12, history[^1].Before!.LatenessMinutes);
+        Assert.Equal(start, history[^1].After.ActualStartUtc);
+    }
+
     private static string CandidatesUrl(Guid shopId, DateTimeOffset start, DateTimeOffset end) =>
         $"/api/v1/shops/{shopId}/assignment-candidates?requiredPosition=Barista" +
         $"&startsAt={Uri.EscapeDataString(start.ToString("O"))}&endsAt={Uri.EscapeDataString(end.ToString("O"))}";

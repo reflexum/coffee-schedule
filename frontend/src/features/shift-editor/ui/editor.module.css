@@ -62,3 +62,6 @@
   .footer > button:first-child { margin-right: auto; }
   .footer button { min-height: 44px; padding-inline: .55rem; font-size: .81rem; }
 }
+
+.history { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; overflow-wrap: anywhere; }
+.history summary { cursor: pointer; font-weight: 600; }

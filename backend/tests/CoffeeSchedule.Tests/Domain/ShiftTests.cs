@@ -6,6 +6,33 @@ namespace CoffeeSchedule.Tests.Domain;
 
 public class ShiftTests
 {
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(4, 0)]
+    [InlineData(5, 5)]
+    [InlineData(12, 12)]
+    public void CheckIn_CalculatesLatenessAndProtectsTheWorkedShift(int minutes, int expected)
+    {
+        var start = DateTimeOffset.UtcNow;
+        var employee = Guid.NewGuid();
+        var shift = Shift.Create(Guid.NewGuid(), start, start.AddHours(8), Position.Barista, employee);
+        shift.Publish();
+        Assert.Throws<ConflictException>(() => shift.CheckIn(start.AddSeconds(-1), 5));
+        Assert.Throws<ConflictException>(() => shift.CheckIn(start.AddHours(8), 5));
+        shift.CheckIn(start.AddMinutes(minutes).AddSeconds(59), 5);
+        Assert.Equal(expected, shift.LatenessMinutes);
+        Assert.Throws<ConflictException>(() => shift.Cancel());
+        Assert.Throws<ConflictException>(() => shift.UpdateSchedule(start.AddMinutes(1), shift.EndsAtUtc, Position.Barista, employee, null));
+        Assert.Throws<ConflictException>(() => shift.UpdateSchedule(start, shift.EndsAtUtc.AddMinutes(1), Position.Barista, employee, null));
+        Assert.Throws<ConflictException>(() => shift.UpdateSchedule(start, shift.EndsAtUtc, Position.Trainee, employee, null));
+        Assert.Throws<ConflictException>(() => shift.UpdateSchedule(start, shift.EndsAtUtc, Position.Barista, Guid.NewGuid(), null));
+        shift.UpdateSchedule(start, shift.EndsAtUtc, Position.Barista, employee, "Заметка");
+        shift.CheckOut(start.AddHours(9));
+        Assert.Equal(start.AddHours(9), shift.ActualEndUtc);
+        Assert.Throws<DomainException>(() => shift.CorrectAttendance(start, start, start.AddHours(9), 5));
+        Assert.Throws<DomainException>(() => shift.CorrectAttendance(start, start.AddHours(10), start.AddHours(9), 5));
+    }
+
     [Fact]
     public void Create_ValidData_CreatesDraftShiftInUtc()
     {

@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<CoffeeShopService>();
         services.AddScoped<EmployeeService>();
+        services.AddScoped<ShiftCorrectionContext>();
+        services.AddScoped<ShiftAttendanceService>();
         services.AddScoped<ShiftService>();
         services.AddScoped<SwapService>();
         services.AddScoped<ShiftAssignmentService>();

@@ -199,6 +199,12 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ActualEndUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ActualStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("AssignedEmployeeId")
                         .HasColumnType("uuid");
 
@@ -214,6 +220,9 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("EndsAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("LatenessMinutes")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -236,6 +245,7 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)");
 
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
@@ -245,6 +255,46 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                     b.HasIndex("CoffeeShopId", "StartsAtUtc", "EndsAtUtc");
 
                     b.ToTable("shifts", (string)null);
+                });
+
+            modelBuilder.Entity("CoffeeSchedule.Domain.Entities.ShiftChangeLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("After")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("ShiftId", "OccurredAtUtc");
+
+                    b.ToTable("shift_change_logs", (string)null);
                 });
 
             modelBuilder.Entity("CoffeeSchedule.Domain.Entities.ShiftPreference", b =>
@@ -407,6 +457,22 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                     b.Navigation("AssignedEmployee");
 
                     b.Navigation("CoffeeShop");
+                });
+
+            modelBuilder.Entity("CoffeeSchedule.Domain.Entities.ShiftChangeLog", b =>
+                {
+                    b.HasOne("CoffeeSchedule.Domain.Entities.Employee", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoffeeSchedule.Domain.Entities.Shift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
                 });
 
             modelBuilder.Entity("CoffeeSchedule.Domain.Entities.ShiftPreference", b =>

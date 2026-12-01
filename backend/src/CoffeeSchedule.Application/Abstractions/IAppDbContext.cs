@@ -13,6 +13,8 @@ public interface IAppDbContext
 
     DbSet<EmployeeNotification> Notifications { get; }
 
+    DbSet<ShiftChangeLog> ShiftChangeLogs { get; }
+
     DbSet<Shift> Shifts { get; }
 
     DbSet<ShiftSwap> ShiftSwaps { get; }

@@ -198,7 +198,8 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
     {
         var query = await GetShopShiftsQueryAsync(coffeeShopId, from, to, status, restrictedToEmployee, cancellationToken);
         var shifts = await query.Include(x => x.CoffeeShop).Include(x => x.AssignedEmployee).ToListAsync(cancellationToken);
-        return shifts.Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee)).ToList();
+        return shifts.Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee,
+            includeAttendance: !restrictedToEmployee.HasValue || s.AssignedEmployeeId == restrictedToEmployee)).ToList();
     }
 
     public async Task<IReadOnlyList<ShopCalendarShift>> GetShopCalendarAsync(
@@ -269,7 +270,8 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         Shift shift,
         string coffeeShopName,
         Employee? assignedEmployee,
-        IReadOnlyList<string>? warnings = null) =>
+        IReadOnlyList<string>? warnings = null,
+        bool includeAttendance = true) =>
         new(
             shift.Id,
             shift.CoffeeShopId,
@@ -284,5 +286,6 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             shift.Status,
             shift.Notes,
             shift.PublishedAtUtc,
-            warnings is { Count: > 0 } ? warnings : null);
+            warnings is { Count: > 0 } ? warnings : null,
+            includeAttendance ? AttendanceResponse.From(shift) : null);
 }

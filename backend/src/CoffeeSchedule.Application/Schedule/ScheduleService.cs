@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Shifts;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -108,7 +109,8 @@ public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timePr
                 shift.EndsAtUtc,
                 shift.RequiredPosition,
                 shift.Notes,
-                coworkers);
+                coworkers,
+                AttendanceResponse.From(shift));
         }).ToList();
 
         var totalHours = Math.Round(

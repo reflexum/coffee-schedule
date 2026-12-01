@@ -21,6 +21,7 @@ services:
     environment:
       ConnectionStrings__Postgres: ${POSTGRES_CONNECTION_STRING:-Host=postgres;Database=coffeeschedule;Username=coffeeschedule;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}}
       Database__MigrateOnStartup: "true"
+      Attendance__GraceMinutes: ${ATTENDANCE_GRACE_MINUTES:-5}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
     ports:

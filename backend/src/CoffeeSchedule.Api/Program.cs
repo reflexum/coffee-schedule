@@ -15,6 +15,9 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddOptions<CoffeeSchedule.Application.Shifts.AttendanceSettings>()
+    .BindConfiguration("Attendance")
+    .Validate(settings => settings.GraceMinutes >= 0, "Порог опоздания должен быть неотрицательным.").ValidateOnStart();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 

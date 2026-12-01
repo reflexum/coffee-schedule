@@ -90,6 +90,13 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         Assert.All(messages, n => Assert.Equal(NotificationKind.SwapApproved, n.Kind));
         Assert.Equal(_yard.Name, Assert.Single(messages, n => n.EmployeeId == _anna.Id).CoffeeShopName);
         Assert.Equal(_shore.Name, Assert.Single(messages, n => n.EmployeeId == _boris.Id).CoffeeShopName);
+        foreach (var shift in new[] { offered, target })
+        {
+            var history = await _manager.GetFromJsonAsync<ShiftHistoryResponse[]>($"/api/v1/shifts/{shift.Id}/history", Json);
+            Assert.Equal(["Created", "Reassigned"], history!.Select(e => e.Event));
+            Assert.Null(history![0].ActorId);
+            Assert.Equal("Мария", history[1].ActorName);
+        }
     }
 
     [Fact]
