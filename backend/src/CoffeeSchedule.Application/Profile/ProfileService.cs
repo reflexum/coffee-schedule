@@ -1,9 +1,11 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Reports;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Exceptions;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CoffeeSchedule.Application.Profile;
 
@@ -11,7 +13,8 @@ public sealed class ProfileService(
     IAppDbContext db,
     ICurrentUserService currentUser,
     IPasswordHasherService passwords,
-    TimeProvider clock)
+    TimeProvider clock,
+    IOptions<ReportSettings> reportSettings)
 {
     public async Task<ProfileResponse> GetAsync(CancellationToken cancellationToken) =>
         ToProfile(await CurrentEmployeeAsync(cancellationToken));
@@ -83,5 +86,6 @@ public sealed class ProfileService(
     }
 
     private ProfileResponse ToProfile(Employee employee) =>
-        new(employee.Id, employee.FullName, employee.Position, EmployeeAvatar.ToDataUrl(employee.AvatarJpeg), Documents(employee));
+        new(employee.Id, employee.FullName, employee.Position, EmployeeAvatar.ToDataUrl(employee.AvatarJpeg), Documents(employee),
+            reportSettings.Value.CanRead(employee.Id, employee.Position));
 }

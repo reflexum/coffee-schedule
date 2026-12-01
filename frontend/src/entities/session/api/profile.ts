@@ -12,6 +12,7 @@ export interface EmployeeDocuments {
 export interface MyProfile extends Pick<Session, 'employeeId' | 'fullName' | 'position'> {
   avatar: string | null;
   documents?: EmployeeDocuments;
+  canViewTimesheet?: boolean;
 }
 
 export function myProfileQuery(employeeId: string) {

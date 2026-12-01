@@ -70,6 +70,7 @@ export async function shift(coffeeShop, employee, offset, publish, {
     startsAt, endsAt,
   });
   if (publish) await post('/shifts/' + created.id + '/publish');
+  return created;
 }
 
 class ScheduleWorld extends World {

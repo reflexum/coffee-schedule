@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace CoffeeSchedule.Application.Profile;
 
-public sealed record ProfileResponse(Guid EmployeeId, string FullName, Position Position, string? Avatar, EmployeeDocuments Documents);
+public sealed record ProfileResponse(Guid EmployeeId, string FullName, Position Position, string? Avatar, EmployeeDocuments Documents, bool CanViewTimesheet);
 
 public enum MedicalStatus { Unknown, Valid, Expired }
 

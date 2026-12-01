@@ -5,6 +5,7 @@ using CoffeeSchedule.Api.Filters;
 using CoffeeSchedule.Api.Services;
 using CoffeeSchedule.Application;
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Reports;
 using CoffeeSchedule.Infrastructure;
 using CoffeeSchedule.Infrastructure.Authentication;
 using CoffeeSchedule.Infrastructure.Persistence;
@@ -18,6 +19,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOptions<CoffeeSchedule.Application.Shifts.AttendanceSettings>()
     .BindConfiguration("Attendance")
     .Validate(settings => settings.GraceMinutes >= 0, "Порог опоздания должен быть неотрицательным.").ValidateOnStart();
+
+builder.Services.AddOptions<ReportSettings>().BindConfiguration("Reports", binder => binder.ErrorOnUnknownConfiguration = true)
+    .Validate(r => r.Shops.All(s => Guid.TryParseExact(s.Key, "D", out _) && s.Value.NightStart != s.Value.NightEnd),
+        "Для каждого календаря укажите UUID кофейни и различное начало и окончание ночного интервала.")
+    .ValidateOnStart();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 

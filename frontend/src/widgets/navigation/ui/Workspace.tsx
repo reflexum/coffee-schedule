@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, Bell, CalendarDays, CalendarRange, ClipboardList, LogOut, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, Bell, CalendarDays, CalendarRange, ClipboardList, FileSpreadsheet, LogOut, UsersRound } from 'lucide-react';
 import { ActionIcon, Indicator } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { unreadQuery } from '@/entities/notification';
@@ -23,6 +23,9 @@ export function Workspace({ session, logout, children }: Props) {
   const unread = useQuery(unreadQuery(session.employeeId));
   const name = profile.data?.fullName ?? session.fullName;
   const leadership = session.position === 'Manager' || session.position === 'ShiftLead';
+  const canViewTimesheet = profile.data?.canViewTimesheet ?? session.position === 'Manager';
+  const managementLinks = leadership ? [...management] : [];
+  if (canViewTimesheet) managementLinks.push({ path: '/timesheet', text: 'Табель', short: 'Табель', icon: FileSpreadsheet });
   const myLinks = [schedule];
   if (session.position === 'Barista') myLinks.push(swaps);
   if (!leadership) myLinks.push(preferences);
@@ -52,13 +55,13 @@ export function Workspace({ session, logout, children }: Props) {
     <aside className="workspace-side">
       <Brand />
       <nav aria-label="Разделы">
-        {leadership && <><p className="nav-group">Управление</p>{links(management)}</>}
+        {managementLinks.length > 0 && <><p className="nav-group">Управление</p>{links(managementLinks)}</>}
         <p className="nav-group">Моя работа</p>{links(myLinks)}
       </nav>
       <div className="profile">{profileLink}{inbox}{exit}</div>
     </aside>
     <header className="workspace-mobile-head"><Brand /><div className="mobile-account">{profileLink}{inbox}{exit}</div></header>
     <main ref={mainRef} className="workspace-main">{children}</main>
-    <nav className="workspace-tabs" aria-label="Разделы приложения">{links(leadership ? [...management, ...myLinks] : myLinks, true)}</nav>
+    <nav className="workspace-tabs" aria-label="Разделы приложения">{links([...managementLinks, ...myLinks], true)}</nav>
   </div>;
 }
