@@ -11,6 +11,7 @@ import { api } from '@/shared/api';
 import { calendarWeek, localMidnight, moveDate, shopToday, weekLabel } from '@/shared/lib/calendar-week';
 import { compactLayoutQuery } from '@/shared/lib/layout';
 import { readableTimeZone } from '@/shared/lib/time-zone';
+import { EmployeeAvatar } from '@/shared/ui';
 import { timeRange } from '../model/week';
 import css from './schedule.module.css';
 
@@ -21,6 +22,7 @@ interface PublishedShift {
   endsAtUtc: string;
   assignedEmployeeId: string;
   assignedEmployeeName: string;
+  assignedEmployeeAvatar: string | null;
   requiredPosition: Position;
 }
 
@@ -58,7 +60,10 @@ function PublishedWeek({ shop, employeeId }: { shop: ScheduleShop; employeeId: s
   function entry(shift: PublishedShift) {
     const mine = shift.assignedEmployeeId === employeeId;
     return <li key={shift.id} data-mine={mine || undefined}>
-      <strong>{shift.assignedEmployeeName}{mine && <small> · Вы</small>}</strong>
+      <div className={css.assignee}>
+        <EmployeeAvatar name={shift.assignedEmployeeName} photo={shift.assignedEmployeeAvatar} size={compact ? 28 : 22} />
+        <strong>{shift.assignedEmployeeName}{mine && <small> · Вы</small>}</strong>
+      </div>
       <span>{timeRange(shift.startsAtUtc, shift.endsAtUtc, zone)}</span>
       {compact && <span>{positionLabels[shift.requiredPosition]}</span>}
     </li>;

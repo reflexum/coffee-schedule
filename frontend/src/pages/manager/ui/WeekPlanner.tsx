@@ -6,6 +6,7 @@ import { shiftStatusLabels, type Shift } from '@/features/shift-editor';
 import { positionLabels, type Position } from '@/entities/workforce';
 import type { ShiftPreference } from '@/entities/preference';
 import { localMidnight, moveDate } from '@/shared/lib/calendar-week';
+import { EmployeeAvatar } from '@/shared/ui';
 import { boardRows, type PlanningSlot } from '../model/planning';
 import { DayPreferences } from './DayPreferences';
 import styles from './manager.module.css';
@@ -60,7 +61,11 @@ export function WeekPlanner({ compact, shifts, preferences, days, selectedDay, t
                 return <button key={shift.id} className={styles.shift} data-status={shift.status} type="button"
                   aria-label={`${name}, ${from}–${to}, ${positionLabels[shift.requiredPosition]}, ${shiftStatusLabels[shift.status]}`}
                   onClick={() => onPlan({ day, position: shift.requiredPosition, shift })}>
-                  <b>{name}</b><span>{from}–{to}</span>
+                  <span className={styles.assignee}>
+                    {shift.assignedEmployeeId && <EmployeeAvatar name={name} photo={shift.assignedEmployeeAvatar} size={22} />}
+                    <b>{name}</b>
+                  </span>
+                  <span className={styles.shiftTime}>{from}–{to}</span>
                   {row.positions.length > 1 && <small>{positionLabels[shift.requiredPosition]}</small>}
                   {shift.status !== 'Published' && <small>{shiftStatusLabels[shift.status]}</small>}
                 </button>;

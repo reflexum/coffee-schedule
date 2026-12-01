@@ -23,13 +23,23 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('подпись кнопки новой смены помещается на узком экране', async ({ page }) => {
+test('на узком экране подпись новой смены помещается, а поля начала и окончания одной ширины', async ({ page }) => {
   await page.setViewportSize({ width: 411, height: 823 });
   await page.goto('/#/planner');
-  const label = page.getByRole('button', { name: 'Новая смена', exact: true }).getByText('Новая смена');
+  const newShift = page.getByRole('button', { name: 'Новая смена', exact: true });
+  const label = newShift.getByText('Новая смена');
   await expect(label).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await newShift.tap();
+  const dialog = page.getByRole('dialog', { name: 'Новая смена' });
+  const start = dialog.getByRole('button', { name: 'Начало смены', exact: true });
+  const end = dialog.getByRole('button', { name: 'Окончание смены', exact: true });
+  await expect(start).toBeVisible();
+  await expect(end).toBeVisible();
+  const startWidth = await start.evaluate(el => el.clientWidth);
+  const endWidth = await end.evaluate(el => el.clientWidth);
+  expect(Math.abs(startWidth - endWidth)).toBeLessThanOrEqual(1);
 });
 
 test('нижняя навигация оставляет смену доступной для касания после прокрутки', async ({ page }) => {

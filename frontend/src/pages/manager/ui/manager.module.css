@@ -35,7 +35,8 @@
 .slots { display: grid; align-content: start; gap: .35rem; }
 .shift { display: grid; width: 100%; gap: .13rem; border: 1px solid #d4e2d2; border-radius: .45rem; padding: .42rem; background: #eaf2e6; color: #254c37; text-align: start; line-height: 1.32; overflow-wrap: anywhere; cursor: pointer; }
 .shift b { font-size: .79rem; font-weight: 720; }
-.shift span, .shift small { font-size: .68rem; }
+.assignee { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.shiftTime, .shift small { font-size: .68rem; }
 .shift[data-status=Draft] { background: #fbf2df; border-color: #e7d8b8; color: #70501f; }
 .shift[data-status=Cancelled] { background: #f1f1eb; border-color: #e2e2da; color: #61645e; }
 .shift[data-status=Cancelled] b { text-decoration: line-through; }
@@ -68,9 +69,9 @@
   .week tr > th:first-child { border-right: 1px solid var(--line); }
   .week tbody th { vertical-align: middle; }
   .slots { gap: .35rem; }
-  .shift { grid-template-columns: 1fr auto; align-items: baseline; column-gap: .5rem; padding: .55rem .65rem; }
+  .shift { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; padding: .55rem .65rem; }
   .shift b { font-size: .88rem; }
-  .shift span { font-size: .75rem; }
+  .shiftTime { font-size: .75rem; }
   .shift small { grid-column: 1 / -1; }
   .week thead th { height: 38px; }
   .addSlot { min-height: 30px; }

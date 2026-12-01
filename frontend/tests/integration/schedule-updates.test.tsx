@@ -31,32 +31,32 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function openSchedule() {
+function openPage(page: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 15_000 } } });
   const user = userEvent.setup();
-  const { rerender } = render(<MySchedulePage />, {
+  const { rerender } = render(page, {
     wrapper: ({ children }: { children: ReactNode }) => <MantineProvider env="test" forceColorScheme="light">
       <QueryClientProvider client={client}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>
     </MantineProvider>,
   });
-  const teamSchedule = () => user.click(screen.getByRole('tab', { name: 'График кофейни' }));
-  return { rerender, user, teamSchedule };
+  return { rerender, user };
 }
 
-it('сразу показывает опубликованную неделю при возврате из планировщика', async () => {
+it('после публикации своей смены управляющий сразу видит её в личном расписании', async () => {
   const draft = { id: 'draft', coffeeShopId: shop.id, startsAtUtc: '2026-12-01T08:00:00Z',
-    endsAtUtc: '2026-12-01T14:00:00Z', requiredPosition: 'Barista', assignedEmployeeId: 'boris',
-    assignedEmployeeName: 'Борис Петров', status: 'Draft' };
+    endsAtUtc: '2026-12-01T14:00:00Z', requiredPosition: 'Barista', assignedEmployeeId: manager.employeeId,
+    assignedEmployeeName: manager.fullName, status: 'Draft' };
   let published = false;
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
-    const { pathname, searchParams } = new URL(input, 'http://localhost');
+    const { pathname } = new URL(input, 'http://localhost');
     switch (pathname) {
-      case '/api/v1/schedule/my': return Response.json({ shifts: [] });
-      case '/api/v1/schedule/my/shops':
+      case '/api/v1/schedule/my': return Response.json({ shifts: published ? [{
+        shiftId: draft.id, startsAtUtc: draft.startsAtUtc, endsAtUtc: draft.endsAtUtc, role: draft.requiredPosition,
+        coffeeShopName: shop.name, coffeeShopAddress: shop.address, timeZoneId: shop.timeZoneId, coworkers: [],
+      }] : [] });
       case '/api/v1/shops': return Response.json([shop]);
       case '/api/v1/shops/shore/preferences': return Response.json([]);
       case '/api/v1/shops/shore/shifts':
-        if (searchParams.get('status') === 'Published' && !published) return Response.json([]);
         return Response.json([{ ...draft, status: published ? 'Published' : 'Draft' }]);
       case '/api/v1/shops/shore/schedule/publish':
         expect(init?.method).toBe('POST');
@@ -66,22 +66,22 @@ it('сразу показывает опубликованную неделю п
     }
   });
 
-  const { user, rerender, teamSchedule } = openSchedule();
-  await teamSchedule();
-  expect(await screen.findByText('На этой неделе опубликованных смен нет.')).toBeVisible();
+  const { user, rerender } = openPage(<MySchedulePage canPlan />);
+  expect(await screen.findByText('На этой неделе смен нет')).toBeVisible();
 
   rerender(<ManagerPage />);
-  await screen.findByText('Борис Петров');
+  await screen.findByText(manager.fullName);
   await user.click(screen.getByRole('button', { name: 'Опубликовать неделю' }));
   await user.click(await screen.findByRole('button', { name: 'Опубликовать' }));
   await screen.findByText('Опубликовано смен: 1');
 
-  rerender(<MySchedulePage />);
-  await teamSchedule();
-  expect(await screen.findByText('Борис Петров')).toBeVisible();
+  rerender(<MySchedulePage canPlan />);
+  expect(await screen.findByRole('article')).toHaveTextContent(shop.name);
+  expect(screen.getByText('08:00 — 14:00')).toBeVisible();
 });
 
-it('сразу показывает кофейню после закрепления из раздела команды', async () => {
+it('после закрепления бариста появляется в команде и может открыть график этой кофейни', async () => {
+  const barista = { accessToken: 'test', employeeId: 'boris', fullName: 'Борис Петров', position: 'Barista' } as const;
   let assigned = false;
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     switch (new URL(input, 'http://localhost').pathname) {
@@ -89,10 +89,10 @@ it('сразу показывает кофейню после закреплен
       case '/api/v1/schedule/my/shops': return Response.json(assigned ? [shop] : []);
       case '/api/v1/shops': return Response.json([shop]);
       case '/api/v1/shops/shore/shifts': return Response.json([]);
-      case '/api/v1/employees': return Response.json([{ id: manager.employeeId, fullName: manager.fullName,
-        email: 'manager@example.test', phone: '+70000000000', position: manager.position, isActive: true,
+      case '/api/v1/employees': return Response.json([{ id: barista.employeeId, fullName: barista.fullName,
+        email: 'boris@example.test', phone: '+70000000000', position: barista.position, isActive: true,
         accessibleCoffeeShopIds: assigned ? [shop.id] : [] }]);
-      case '/api/v1/employees/manager/shops/shore':
+      case '/api/v1/employees/boris/shops/shore':
         expect(init?.method).toBe('POST');
         assigned = true;
         return new Response(null, { status: 204 });
@@ -100,21 +100,20 @@ it('сразу показывает кофейню после закреплен
     }
   });
 
-  const { user, rerender, teamSchedule } = openSchedule();
-  await teamSchedule();
-  expect(await screen.findByText('Вы пока не закреплены ни за одной кофейней.')).toBeVisible();
-
-  rerender(<TeamPage />);
+  const { user, rerender } = openPage(<TeamPage />);
   await user.click(await screen.findByRole('button', { name: /Берег/ }));
+  expect(await screen.findByText('Здесь пока нет сотрудников')).toBeVisible();
   await user.click(await screen.findByRole('button', { name: 'Добавить' }));
   await user.click(await screen.findByRole('menuitem', { name: /Закрепить/ }));
   const dialog = await screen.findByRole('dialog', { name: /Закрепить сотрудника/ });
   await user.click(within(dialog).getByRole('combobox'));
-  await user.click(await screen.findByRole('option', { name: manager.fullName }));
+  await user.click(await screen.findByRole('option', { name: barista.fullName }));
   await user.click(within(dialog).getByRole('button', { name: 'Закрепить' }));
   await screen.findByText('Сотрудник закреплён за кофейней');
+  expect(await screen.findByText(barista.fullName)).toBeVisible();
 
-  rerender(<MySchedulePage />);
-  await teamSchedule();
+  setSession(barista);
+  rerender(<MySchedulePage canPlan={false} />);
+  await user.click(screen.getByRole('tab', { name: 'График кофейни' }));
   expect(await screen.findByText('Берег')).toBeVisible();
 });

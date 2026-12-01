@@ -19,6 +19,7 @@
 .layout { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
 .layout h3 { font-size: 1rem; line-height: 1.3; margin: 0; letter-spacing: -.025em; }
 .fields { display: grid; gap: .9rem; }
+.dates { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }
 .fields h3 { margin-bottom: .2rem; }
 .assignment { min-width: 0; border-left: 1px solid var(--line); padding-left: clamp(1rem, 2.8vw, 1.75rem); }
 .assignment h3 { margin-bottom: 1rem; }
@@ -49,8 +50,8 @@
   .header { padding-top: .75rem; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
   .context { margin-bottom: 1rem; }
-  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-  .fields > :first-child, .fields > :nth-child(n+4) { grid-column: 1 / -1; }
+  .fields { gap: .65rem; }
+  .dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
   .assignment { padding: 1.1rem 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .header, .scroll, .footer {
     padding-left: max(.75rem, env(safe-area-inset-left));
@@ -60,7 +61,4 @@
   .footer > :last-child { display: contents; }
   .footer > button:first-child { margin-right: auto; }
   .footer button { min-height: 44px; padding-inline: .55rem; font-size: .81rem; }
-}
-@media (max-width: 380px) {
-  .fields { grid-template-columns: minmax(0, 1fr); }
 }

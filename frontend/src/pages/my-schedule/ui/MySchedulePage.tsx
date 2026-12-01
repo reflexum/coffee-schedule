@@ -131,16 +131,16 @@ function PersonalSchedule() {
   );
 }
 
-export function MySchedulePage() {
+export function MySchedulePage({ canPlan }: { canPlan: boolean }) {
   return <section className={css.page}>
-    <Title order={1}>Расписание</Title>
-    <Tabs defaultValue="personal" keepMounted={false}>
+    <Title order={1}>{canPlan ? 'Мои смены' : 'Расписание'}</Title>
+    {canPlan ? <PersonalSchedule /> : <Tabs defaultValue="personal" keepMounted={false}>
       <Tabs.List aria-label="Вид расписания">
         <Tabs.Tab value="personal">Мои смены</Tabs.Tab>
         <Tabs.Tab value="shop">График кофейни</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="personal"><PersonalSchedule /></Tabs.Panel>
       <Tabs.Panel value="shop"><ShopSchedule /></Tabs.Panel>
-    </Tabs>
+    </Tabs>}
   </section>;
 }

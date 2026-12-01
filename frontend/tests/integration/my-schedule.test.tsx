@@ -29,7 +29,7 @@ it('повторно загружает личное расписание пос
   const user = userEvent.setup();
   render(
     <MantineProvider forceColorScheme="light" env="test">
-      <QueryClientProvider client={client}><MySchedulePage /></QueryClientProvider>
+      <QueryClientProvider client={client}><MySchedulePage canPlan={false} /></QueryClientProvider>
     </MantineProvider>,
   );
 

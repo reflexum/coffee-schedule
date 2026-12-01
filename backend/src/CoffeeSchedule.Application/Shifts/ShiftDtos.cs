@@ -31,6 +31,7 @@ public sealed record ShiftResponse(
     Position RequiredPosition,
     Guid? AssignedEmployeeId,
     string? AssignedEmployeeName,
+    string? AssignedEmployeeAvatar,
     ShiftStatus Status,
     string? Notes,
     DateTimeOffset? PublishedAtUtc,

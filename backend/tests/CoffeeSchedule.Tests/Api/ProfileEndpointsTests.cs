@@ -80,7 +80,7 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         await using var app = new ApiTestWebApplicationFactory(postgres);
         using var manager = app.CreateClient();
         await app.AuthenticateAsManagerAsync(manager);
-        var (_, shopId) = await CreateBaristaAsync(manager);
+        var (baristaId, shopId) = await CreateBaristaAsync(manager);
         using var barista = app.CreateClient();
         await app.LoginAsAsync(barista, BaristaEmail, Password);
 
@@ -96,6 +96,23 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         Assert.Equal(128, normalized.Height);
         var candidate = await GetCandidateAsync(manager, shopId);
         Assert.Equal(avatar, candidate.GetProperty("avatar").GetString());
+
+        const string start = "2026-12-01T08:00:00Z";
+        const string end = "2026-12-01T16:00:00Z";
+        var draft = await manager.PostAsJsonAsync("/api/v1/shifts", new
+        {
+            coffeeShopId = shopId,
+            startsAt = start,
+            endsAt = end,
+            assignedEmployeeId = baristaId,
+            requiredPosition = "Barista"
+        });
+        draft.EnsureSuccessStatusCode();
+        var shiftId = (await draft.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var schedule = $"/api/v1/shops/{shopId}/shifts?from={start}&to={end}";
+        var planned = await manager.GetFromJsonAsync<JsonElement>(schedule);
+        Assert.Equal(avatar, Assert.Single(planned.EnumerateArray()).GetProperty("assignedEmployeeAvatar").GetString());
+        (await manager.PostAsync($"/api/v1/shifts/{shiftId}/publish", null)).EnsureSuccessStatusCode();
 
         using var oversized = new SKBitmap(4000, 3001, SKColorType.Gray8, SKAlphaType.Opaque);
         using var oversizedPng = oversized.Encode(SKEncodedImageFormat.Png, 100);
@@ -120,6 +137,8 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         Assert.NotEqual(avatar, newAvatar);
         var updatedCandidate = await GetCandidateAsync(manager, shopId);
         Assert.Equal(newAvatar, updatedCandidate.GetProperty("avatar").GetString());
+        var published = await barista.GetFromJsonAsync<JsonElement>(schedule);
+        Assert.Equal(newAvatar, Assert.Single(published.EnumerateArray()).GetProperty("assignedEmployeeAvatar").GetString());
     }
 
     private static async Task<(Guid EmployeeId, Guid ShopId)> CreateBaristaAsync(HttpClient manager)

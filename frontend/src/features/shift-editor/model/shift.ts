@@ -11,6 +11,7 @@ export interface Shift {
   requiredPosition: Position;
   assignedEmployeeId: string | null;
   assignedEmployeeName: string | null;
+  assignedEmployeeAvatar: string | null;
   status: ShiftStatus;
   notes: string | null;
   publishedAtUtc: string | null;
