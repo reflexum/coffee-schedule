@@ -6,9 +6,6 @@ COPY . .
 RUN npm run build
 
 FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
-ARG SOURCE_REVISION=local
-LABEL org.opencontainers.image.source="https://github.com/reflexum/coffee-schedule" \
-      org.opencontainers.image.revision="$SOURCE_REVISION"
 ENV API_UPSTREAM=http://backend:8080 \
     NGINX_ENVSUBST_FILTER=^API_UPSTREAM$
 COPY nginx/default.conf.template /etc/nginx/templates/

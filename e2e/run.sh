@@ -12,7 +12,6 @@ export COMPOSE_PROJECT_NAME="coffee-e2e-$run_id" IMAGE_TAG="e2e-$run_id"
 export WEB_PORT=0 WEB_BIND_ADDRESS=127.0.0.1
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)" JWT_SIGNING_KEY="$(openssl rand -hex 32)"
 unset POSTGRES_CONNECTION_STRING API_UPSTREAM
-export SOURCE_REVISION="$(git rev-parse HEAD)"
 export COFFEE_E2E_ARTIFACTS="$PWD/e2e/artifacts/$run_id"
 compose=(docker compose --env-file /dev/null -f docker-compose.yml -f docker-compose.build.yml)
 

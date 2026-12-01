@@ -9,9 +9,9 @@ on:
 permissions:
   contents: read
 
-env:
-  IMAGE_TAG: ${{ github.sha }}
-  SOURCE_REVISION: ${{ github.sha }}
+concurrency:
+  group: images-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  queue: max
 
 jobs:
   verify-images:
@@ -19,58 +19,72 @@ jobs:
       group: verify-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    outputs:
+      latest: ${{ steps.main.outputs.latest }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - run: scripts/smoke-compose.sh --build
 
-      - name: Save tested images for publication
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          docker save "coffee-schedule-backend:$IMAGE_TAG" "coffee-schedule-frontend:$IMAGE_TAG" | gzip -1 > images.tar.gz
-
-      - uses: actions/upload-artifact@v7
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - name: Check whether this revision is still on top of main
+        id: main
+        if: github.ref == 'refs/heads/main'
+        uses: actions/github-script@v8
         with:
-          name: images-${{ github.sha }}
-          path: images.tar.gz
-          retention-days: 1
-          compression-level: 0
+          script: |
+            const { data } = await github.rest.git.getRef({ ...context.repo, ref: 'heads/main' });
+            core.setOutput('latest', data.object.sha === context.sha);
 
   publish-images:
+    name: Publish ${{ matrix.component }}
     needs: verify-images
-    concurrency:
-      group: publish-images-main
-      queue: max
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: backend
+            context: .
+            file: backend/Dockerfile
+          - component: frontend
+            context: frontend
+            file: frontend/Dockerfile
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
         with:
-          name: images-${{ github.sha }}
-      - run: docker load --input images.tar.gz
-      - name: Publish to GHCR
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for component in backend frontend; do
-            image="coffee-schedule-$component"
-            remote="ghcr.io/$GITHUB_REPOSITORY_OWNER/$image"
-            docker tag "$image:$IMAGE_TAG" "$remote:$IMAGE_TAG"
-            docker push "$remote:$IMAGE_TAG"
-          done
+          persist-credentials: false
 
-          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$main_sha" != "$IMAGE_TAG" ]; then
-            echo "Published SHA tags. The main branch has advanced."
-            exit 0
-          fi
-          for component in backend frontend; do
-            image="coffee-schedule-$component"
-            remote="ghcr.io/$GITHUB_REPOSITORY_OWNER/$image"
-            docker tag "$image:$IMAGE_TAG" "$remote:latest"
-            docker push "$remote:latest"
-          done
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags and labels
+        id: metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.component }}
+          tags: |
+            type=sha,prefix=,format=long
+            type=raw,value=latest,enable=${{ needs.verify-images.outputs.latest }}
+          flavor: latest=false
+
+      - name: Build and publish
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
