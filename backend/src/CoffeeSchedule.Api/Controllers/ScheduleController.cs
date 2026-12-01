@@ -1,3 +1,4 @@
+using CoffeeSchedule.Api.Filters;
 using CoffeeSchedule.Application.Abstractions;
 using CoffeeSchedule.Application.Schedule;
 using CoffeeSchedule.Domain.Exceptions;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CoffeeSchedule.Api.Controllers;
 
+[ScheduleResponse]
 [ApiController]
 [Authorize]
 [Route("api/v1/schedule")]

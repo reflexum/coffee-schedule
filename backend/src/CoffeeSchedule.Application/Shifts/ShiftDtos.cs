@@ -38,6 +38,9 @@ public sealed record ShiftResponse(
     DateTimeOffset? PublishedAtUtc,
     IReadOnlyList<string>? Warnings = null);
 
+public sealed record ShopCalendarShift(Guid Id, DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc, Position RequiredPosition,
+    Guid? AssignedEmployeeId, string? AssignedEmployeeName, string? AssignedEmployeeAvatar, Position? AssignedEmployeePosition);
+
 public sealed record PublishScheduleResponse(
     Guid CoffeeShopId,
     int PublishedCount,

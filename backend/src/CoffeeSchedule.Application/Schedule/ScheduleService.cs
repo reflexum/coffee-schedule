@@ -55,6 +55,7 @@ public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timePr
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc)
             .OrderBy(x => x.StartsAtUtc)
+            .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         if (myShifts.Count == 0)
@@ -76,6 +77,7 @@ public sealed class ScheduleService(IAppDbContext dbContext, TimeProvider timePr
                         && x.StartsAtUtc < maxEnd
                         && minStart < x.EndsAtUtc)
             .OrderBy(x => x.StartsAtUtc)
+            .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         var shifts = myShifts.Select(shift =>

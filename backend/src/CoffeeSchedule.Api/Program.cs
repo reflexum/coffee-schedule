@@ -45,6 +45,7 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 
 var webOrigins = builder.Configuration["CORS_ALLOWED_ORIGINS"]?
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
@@ -60,7 +61,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
             && uri.IsLoopback && uri.Scheme is "http" or "https");
     }
 
-    policy.AllowAnyHeader().AllowAnyMethod();
+    policy.AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("ETag");
 }));
 
 builder.Services.AddProblemDetails(options =>
@@ -105,6 +106,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+app.UseWhen(context => context.GetEndpoint()?.Metadata.GetMetadata<ScheduleResponseAttribute>() is not null,
+    schedule => schedule.UseResponseCompression());
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

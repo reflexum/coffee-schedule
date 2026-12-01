@@ -145,6 +145,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc)
             .OrderBy(x => x.StartsAtUtc)
+            .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         if (draftShifts.Any(x => x.AssignedEmployeeId is null))
@@ -195,6 +196,34 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         Guid? restrictedToEmployee,
         CancellationToken cancellationToken = default)
     {
+        var query = await GetShopShiftsQueryAsync(coffeeShopId, from, to, status, restrictedToEmployee, cancellationToken);
+        var shifts = await query.Include(x => x.CoffeeShop).Include(x => x.AssignedEmployee).ToListAsync(cancellationToken);
+        return shifts.Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee)).ToList();
+    }
+
+    public async Task<IReadOnlyList<ShopCalendarShift>> GetShopCalendarAsync(
+        Guid coffeeShopId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        ShiftStatus? status,
+        Guid? restrictedToEmployee,
+        CancellationToken cancellationToken = default)
+    {
+        var query = await GetShopShiftsQueryAsync(coffeeShopId, from, to, status, restrictedToEmployee, cancellationToken);
+        return await query.Select(s => new ShopCalendarShift(s.Id, s.StartsAtUtc, s.EndsAtUtc, s.RequiredPosition,
+            s.AssignedEmployeeId, s.AssignedEmployee == null ? null : s.AssignedEmployee.FullName,
+            EmployeeAvatar.ToDataUrl(s.AssignedEmployee == null ? null : s.AssignedEmployee.AvatarJpeg),
+            s.AssignedEmployee == null ? null : s.AssignedEmployee.Position)).ToListAsync(cancellationToken);
+    }
+
+    private async Task<IQueryable<Shift>> GetShopShiftsQueryAsync(
+        Guid coffeeShopId,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        ShiftStatus? status,
+        Guid? restrictedToEmployee,
+        CancellationToken cancellationToken = default)
+    {
         var access = dbContext.EmployeeShopAccesses.Where(a =>
             a.CoffeeShopId == coffeeShopId && a.EmployeeId == restrictedToEmployee && a.Employee.IsActive);
         if (restrictedToEmployee.HasValue && !await access.AnyAsync(cancellationToken))
@@ -220,8 +249,6 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
 
         var query = dbContext.Shifts
             .AsNoTracking()
-            .Include(x => x.CoffeeShop)
-            .Include(x => x.AssignedEmployee)
             .Where(x => x.CoffeeShopId == coffeeShopId
                         && x.StartsAtUtc < toUtc
                         && fromUtc < x.EndsAtUtc);
@@ -235,13 +262,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             query = query.Where(x => x.Status == status.Value);
         }
 
-        var shifts = await query
-            .OrderBy(x => x.StartsAtUtc)
-            .ToListAsync(cancellationToken);
-
-        return shifts
-            .Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee))
-            .ToList();
+        return query.OrderBy(s => s.StartsAtUtc).ThenBy(s => s.Id);
     }
 
     private static ShiftResponse MapToResponse(
