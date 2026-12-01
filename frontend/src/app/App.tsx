@@ -65,7 +65,7 @@ function WorkspaceRoutes() {
     <Suspense fallback={<Loader size="sm" aria-label="Загрузка раздела" />}>
       <Routes>
         <Route path="/profile" element={<ProfilePage session={session} />} />
-        <Route path="/schedule" element={<MySchedulePage />} />
+        <Route path="/schedule" element={<MySchedulePage canPlan={canPlan} />} />
         {!canPlan && <Route path="/preferences" element={<PreferencesPage />} />}
         {canPlan && <>
           <Route path="/planner" element={<ManagerPage />} />

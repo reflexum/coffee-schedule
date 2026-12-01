@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
@@ -54,7 +55,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         dbContext.Shifts.Add(shift);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return MapToResponse(shift, shop.Name, employee?.FullName, warnings);
+        return MapToResponse(shift, shop.Name, employee, warnings);
     }
 
     public async Task<ShiftResponse> UpdateAsync(
@@ -100,7 +101,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return MapToResponse(shift, shift.CoffeeShop.Name, employee?.FullName, warnings);
+        return MapToResponse(shift, shift.CoffeeShop.Name, employee, warnings);
     }
 
     public async Task<ShiftResponse> PublishAsync(
@@ -116,7 +117,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         shift.Publish();
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee?.FullName);
+        return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee);
     }
 
     public async Task<PublishScheduleResponse> PublishShopScheduleAsync(
@@ -156,7 +157,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var responses = draftShifts
-            .Select(s => MapToResponse(s, shop.Name, s.AssignedEmployee?.FullName))
+            .Select(s => MapToResponse(s, shop.Name, s.AssignedEmployee))
             .ToList();
 
         return new PublishScheduleResponse(coffeeShopId, responses.Count, responses);
@@ -175,7 +176,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         shift.Cancel();
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee?.FullName);
+        return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee);
     }
 
     public async Task<IReadOnlyList<ShiftResponse>> GetShopScheduleAsync(
@@ -231,14 +232,14 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             .ToListAsync(cancellationToken);
 
         return shifts
-            .Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee?.FullName))
+            .Select(s => MapToResponse(s, s.CoffeeShop.Name, s.AssignedEmployee))
             .ToList();
     }
 
     private static ShiftResponse MapToResponse(
         Shift shift,
         string coffeeShopName,
-        string? assignedEmployeeName,
+        Employee? assignedEmployee,
         IReadOnlyList<string>? warnings = null) =>
         new(
             shift.Id,
@@ -248,7 +249,8 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             shift.EndsAtUtc,
             shift.RequiredPosition,
             shift.AssignedEmployeeId,
-            assignedEmployeeName,
+            assignedEmployee?.FullName,
+            EmployeeAvatar.ToDataUrl(assignedEmployee?.AvatarJpeg),
             shift.Status,
             shift.Notes,
             shift.PublishedAtUtc,

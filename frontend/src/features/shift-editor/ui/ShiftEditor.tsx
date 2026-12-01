@@ -135,22 +135,24 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
         <div className={styles.layout}>
           <div className={styles.fields}>
             <h3>Условия смены</h3>
-            {(['startsAt', 'endsAt'] as const).map(field => <DateTimePicker key={field}
-              label={field === 'startsAt' ? 'Начало смены' : 'Окончание смены'}
-              locale="ru" leftSection={<CalendarDays size={16}/>} valueFormat="D MMM YYYY, HH:mm"
-              dropdownType={compact || shortViewport ? 'modal' : 'popover'}
-              modalProps={{ centered: true, xOffset: 4, yOffset: 8, classNames: { body: styles.pickerBody },
-                title: field === 'startsAt' ? 'Начало смены' : 'Окончание смены',
-                withCloseButton: true, closeButtonProps: { 'aria-label': 'Закрыть календарь' } }}
-              submitButtonProps={{ 'aria-label': 'Подтвердить дату и время' }}
-              timePickerProps={{ withDropdown: true, hoursInputLabel: 'Часы', minutesInputLabel: 'Минуты',
-                popoverProps: { withinPortal: false, middlewares: { shift: { crossAxis: true } } } }}
-              popoverProps={{ withinPortal: false }} onClick={() => setOpenCalendar(field)}
-              onDropdownClose={() => setOpenCalendar(current => current === field ? null : current)}
-              disabled={disabled} value={form.values[field]}
-              onChange={value => setBoundary(field, value)}
-              error={field === 'endsAt' && !validWindow ? 'Проверьте интервал. Смена может длиться до 24 часов.' : undefined}
-            />)}
+            <div className={styles.dates}>
+              {(['startsAt', 'endsAt'] as const).map(field => <DateTimePicker key={field}
+                label={field === 'startsAt' ? 'Начало смены' : 'Окончание смены'}
+                locale="ru" leftSection={<CalendarDays size={16}/>} valueFormat="D MMM YYYY, HH:mm"
+                dropdownType={compact || shortViewport ? 'modal' : 'popover'}
+                modalProps={{ centered: true, xOffset: 4, yOffset: 8, classNames: { body: styles.pickerBody },
+                  title: field === 'startsAt' ? 'Начало смены' : 'Окончание смены',
+                  withCloseButton: true, closeButtonProps: { 'aria-label': 'Закрыть календарь' } }}
+                submitButtonProps={{ 'aria-label': 'Подтвердить дату и время' }}
+                timePickerProps={{ withDropdown: true, hoursInputLabel: 'Часы', minutesInputLabel: 'Минуты',
+                  popoverProps: { withinPortal: false, middlewares: { shift: { crossAxis: true } } } }}
+                popoverProps={{ withinPortal: false }} onClick={() => setOpenCalendar(field)}
+                onDropdownClose={() => setOpenCalendar(current => current === field ? null : current)}
+                disabled={disabled} value={form.values[field]}
+                onChange={value => setBoundary(field, value)}
+                error={field === 'endsAt' && !validWindow ? 'Проверьте интервал. Смена может длиться до 24 часов.' : undefined}
+              />)}
+            </div>
             <Select label="Требуемая должность" allowDeselect={false} value={requiredPosition}
               data={roleOptions} disabled={disabled} onChange={value => { if (value) form.setFieldValue('requiredPosition', value as Position); }}/>
             <Textarea label="Комментарий к смене" autosize minRows={2} maxLength={500} disabled={disabled} {...form.getInputProps('notes')} />

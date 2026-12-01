@@ -48,5 +48,6 @@
 .people li { display: grid; gap: .16rem; padding: .6rem .4rem; overflow-wrap: anywhere; }
 .people li + li { border-top: 1px solid var(--line); }
 .people li[data-mine] { color: var(--forest); background: #e7efdf; border-radius: .4rem; }
+.assignee { display: flex; align-items: center; gap: .35rem; min-width: 0; }
 .people strong { font-size: .9rem; }
-.people span { font-size: .78rem; font-variant-numeric: tabular-nums; }
+.people li > span { font-size: .78rem; font-variant-numeric: tabular-nums; }
