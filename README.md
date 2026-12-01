@@ -14,14 +14,12 @@ git clone https://github.com/reflexum/coffee-schedule.git
 cd coffee-schedule
 ```
 
-Для новой базы создайте локальный `.env` со случайными паролем PostgreSQL и ключом подписи JWT. Команда использует OpenSSL и сохраняет уже существующий файл.
+Перед первым запуском создайте `.env` со случайным паролем PostgreSQL и ключом подписи JWT. Для генерации нужен OpenSSL.
 
 ```sh
 (umask 077; set -C; printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\n' \
   "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" > .env)
 ```
-
-Если том `pgdata` уже содержит вашу базу, укажите её действующий пароль в `POSTGRES_PASSWORD`. При переходе со старого локального запуска пароль по умолчанию был `coffeeschedule`. Добавьте в `.env` ключ `JWT_SIGNING_KEY` длиной от 32 символов.
 
 ### Готовые образы из GHCR
 
