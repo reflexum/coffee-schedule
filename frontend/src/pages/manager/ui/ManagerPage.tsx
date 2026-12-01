@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActionIcon, Alert, Button, Group, Modal, Select, Skeleton, Stack, Text } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useMediaQuery } from '@mantine/hooks';
-import { CalendarDays, ChevronLeft, ChevronRight, MessageSquareText, Plus, Send, Store } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, ChevronLeft, ChevronRight, MessageSquareText, Plus, Send, Store } from 'lucide-react';
 import { api } from '@/shared/api';
 import { readableTimeZone } from '@/shared/lib/time-zone';
 import { workforceQueryKeys, type CoffeeShop } from '@/entities/workforce';
 import { useSession } from '@/entities/session';
+import { swapQueryKey } from '@/entities/shift-swap';
 import type { ShiftPreference } from '@/entities/preference';
 import { ShiftEditor, type Shift } from '@/features/shift-editor';
 import { calendarWeek, localMidnight, moveDate, shopToday, weekLabel } from '@/shared/lib/calendar-week';
@@ -53,7 +54,7 @@ export function ManagerPage() {
     setEditor(null);
     setConfirmation(false);
     setNotice({ message, warnings });
-    for (const queryKey of [['shop-shifts'], workforceQueryKeys.schedule, ['assignment-candidates']]) {
+    for (const queryKey of [['shop-shifts'], workforceQueryKeys.schedule, ['assignment-candidates'], swapQueryKey]) {
       void client.invalidateQueries({ queryKey });
     }
   }
@@ -65,7 +66,10 @@ export function ManagerPage() {
 
   return <section className={styles.page}>
     <header className={styles.heading}><h1>Планирование смен</h1>
-      {shop && <Button leftSection={<Plus size={17} />} disabled={!shop.isActive} onClick={() => setEditor({ day: selectedDay, position: 'Barista' })}>Новая смена</Button>}
+      <Group gap="xs">
+        {session?.position === 'Manager' && <Button component={Link} to="/planner/swaps" variant="default" leftSection={<ArrowLeftRight size={17} />}>Обмены</Button>}
+        {shop && <Button leftSection={<Plus size={17} />} disabled={!shop.isActive} onClick={() => setEditor({ day: selectedDay, position: 'Barista' })}>Новая смена</Button>}
+      </Group>
     </header>
     {shops.isPending && <Skeleton height={55} aria-label="Загрузка кофеен" />}
     {shops.isError && <QueryFailure title="Не удалось загрузить кофейни" error={shops.error} retry={() => void shops.refetch()} />}

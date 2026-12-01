@@ -144,6 +144,10 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("AssignedEmployeeId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AssignmentVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("CoffeeShopId")
                         .HasColumnType("uuid");
 
@@ -227,6 +231,70 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                     b.ToTable("shift_preferences", (string)null);
                 });
 
+            modelBuilder.Entity("CoffeeSchedule.Domain.Entities.ShiftSwap", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("OfferedEndUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OfferedShiftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OfferedStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OfferedVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PeerAcceptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PeerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("TargetEndUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TargetShiftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("TargetStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TargetVersion")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeerId");
+
+                    b.HasIndex("RequesterId");
+
+                    b.HasIndex("TargetShiftId");
+
+                    b.HasIndex("OfferedShiftId", "TargetShiftId", "OfferedVersion", "TargetVersion")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pending_swap_pair")
+                        .HasFilter("\"Status\" IN ('PendingPeer', 'PendingManager')");
+
+                    b.ToTable("shift_swaps", (string)null);
+                });
+
             modelBuilder.Entity("CoffeeSchedule.Domain.Entities.Employee", b =>
                 {
                     b.HasOne("CoffeeSchedule.Domain.Entities.CoffeeShop", "PrimaryCoffeeShop")
@@ -283,6 +351,41 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("CoffeeSchedule.Domain.Entities.ShiftSwap", b =>
+                {
+                    b.HasOne("CoffeeSchedule.Domain.Entities.Shift", "OfferedShift")
+                        .WithMany()
+                        .HasForeignKey("OfferedShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoffeeSchedule.Domain.Entities.Employee", "Peer")
+                        .WithMany()
+                        .HasForeignKey("PeerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoffeeSchedule.Domain.Entities.Employee", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoffeeSchedule.Domain.Entities.Shift", "TargetShift")
+                        .WithMany()
+                        .HasForeignKey("TargetShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OfferedShift");
+
+                    b.Navigation("Peer");
+
+                    b.Navigation("Requester");
+
+                    b.Navigation("TargetShift");
                 });
 
             modelBuilder.Entity("CoffeeSchedule.Domain.Entities.CoffeeShop", b =>

@@ -46,6 +46,8 @@ public sealed class Shift
 
     public Employee? AssignedEmployee { get; private set; }
 
+    public int AssignmentVersion { get; private set; }
+
     public ShiftStatus Status { get; private set; }
 
     public string? Notes { get; private set; }
@@ -113,6 +115,12 @@ public sealed class Shift
             assignedEmployeeId,
             notes);
 
+        if (StartsAtUtc != startsAtUtc || EndsAtUtc != endsAtUtc ||
+            RequiredPosition != requiredPosition || AssignedEmployeeId != assignedEmployeeId)
+        {
+            AssignmentVersion++;
+        }
+
         StartsAtUtc = startsAtUtc;
         EndsAtUtc = endsAtUtc;
         RequiredPosition = requiredPosition;
@@ -151,6 +159,7 @@ public sealed class Shift
             throw new DomainException("Смена уже отменена.");
         }
 
+        AssignmentVersion++;
         Status = ShiftStatus.Cancelled;
         UpdatedAtUtc = updatedAtUtc ?? DateTimeOffset.UtcNow;
     }

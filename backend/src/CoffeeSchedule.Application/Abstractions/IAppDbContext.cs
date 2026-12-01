@@ -13,6 +13,10 @@ public interface IAppDbContext
 
     DbSet<Shift> Shifts { get; }
 
+    DbSet<ShiftSwap> ShiftSwaps { get; }
+
+    Task<T> InSwapTransactionAsync<T>(Func<Task<T>> action, bool deferOverlaps, CancellationToken cancellationToken);
+
     DbSet<ShiftPreference> ShiftPreferences { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -51,3 +51,6 @@
 .assignee { display: flex; align-items: center; gap: .35rem; min-width: 0; }
 .people strong { font-size: .9rem; }
 .people li > span { font-size: .78rem; font-variant-numeric: tabular-nums; }
+.swapAction { display: inline-flex; align-items: center; gap: .3rem; justify-self: start; color: var(--forest); min-height: 32px; font-size: .75rem; font-weight: 650; }
+.swapAction svg { flex: none; }
+.swapAction:hover { text-decoration: underline; }

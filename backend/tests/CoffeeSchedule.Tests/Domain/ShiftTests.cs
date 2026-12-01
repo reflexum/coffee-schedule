@@ -157,6 +157,31 @@ public class ShiftTests
         Assert.Equal(created.AddMinutes(2), shift.PublishedAtUtc);
     }
 
+    [Theory]
+    [InlineData(0, 0, Position.Barista, false, 0)]
+    [InlineData(1, 0, Position.Barista, false, 1)]
+    [InlineData(0, 1, Position.Barista, false, 1)]
+    [InlineData(0, 0, Position.Trainee, false, 1)]
+    [InlineData(0, 0, Position.Barista, true, 1)]
+    public void AssignmentVersionTracksMaterialChangesAndTheirReversal(
+        int startOffset, int endOffset, Position position, bool reassign, int expectedChanges)
+    {
+        var start = new DateTimeOffset(2030, 3, 5, 8, 0, 0, TimeSpan.Zero);
+        var end = start.AddHours(6);
+        var originalEmployee = Guid.NewGuid();
+        var shift = Shift.Create(Guid.NewGuid(), start, end, Position.Barista, originalEmployee);
+        shift.Publish();
+        var initialVersion = shift.AssignmentVersion;
+
+        shift.UpdateSchedule(start.AddHours(startOffset), end.AddHours(endOffset), position,
+            reassign ? Guid.NewGuid() : originalEmployee, "Открытие");
+        Assert.Equal(initialVersion + expectedChanges, shift.AssignmentVersion);
+        shift.UpdateSchedule(start, end, Position.Barista, originalEmployee, null);
+        Assert.Equal(initialVersion + 2 * expectedChanges, shift.AssignmentVersion);
+        shift.Cancel();
+        Assert.Equal(initialVersion + 2 * expectedChanges + 1, shift.AssignmentVersion);
+    }
+
     [Fact]
     public void OverlapsWith_DistinguishesAdjacentFromOverlapping()
     {

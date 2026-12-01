@@ -10,6 +10,7 @@ import { ApiError, configureApiSession } from '@/shared/api';
 
 const ManagerPage = lazy(() => import('@/pages/manager').then(m => ({ default: m.ManagerPage })));
 const MySchedulePage = lazy(() => import('@/pages/my-schedule').then(m => ({ default: m.MySchedulePage })));
+const SwapsPage = lazy(() => import('@/pages/swaps').then(m => ({ default: m.SwapsPage })));
 const PreferencesPage = lazy(() => import('@/pages/preferences').then(m => ({ default: m.PreferencesPage })));
 const ProfilePage = lazy(() => import('@/pages/profile').then(m => ({ default: m.ProfilePage })));
 const TeamPage = lazy(() => import('@/pages/team').then(m => ({ default: m.TeamPage })));
@@ -66,6 +67,8 @@ function WorkspaceRoutes() {
       <Routes>
         <Route path="/profile" element={<ProfilePage session={session} />} />
         <Route path="/schedule" element={<MySchedulePage canPlan={canPlan} />} />
+        {session.position === 'Barista' && <Route path="/swaps" element={<SwapsPage session={session} />} />}
+        {session.position === 'Manager' && <Route path="/planner/swaps" element={<SwapsPage session={session} />} />}
         {!canPlan && <Route path="/preferences" element={<PreferencesPage />} />}
         {canPlan && <>
           <Route path="/planner" element={<ManagerPage />} />

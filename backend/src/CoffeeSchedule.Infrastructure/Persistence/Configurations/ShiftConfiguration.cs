@@ -23,6 +23,8 @@ internal sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
             .HasConversion<string>()
             .HasMaxLength(32);
 
+        builder.Property(x => x.AssignmentVersion).IsConcurrencyToken();
+
         builder.Property(x => x.Status)
             .IsRequired()
             .HasConversion<string>()
