@@ -77,6 +77,7 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         await AssertAssigned(offered, _anna);
         await AssertAssigned(target, _boris);
 
+        Assert.Empty(await _db.Notifications.AsNoTracking().ToListAsync());
         var decision = await _manager.PutAsync($"{Swaps}/{swap.Id}/approve", null);
         decision.EnsureSuccessStatusCode();
         Assert.Equal(SwapStatus.Approved, Assert.Single(await List(_applicant)).Status);
@@ -84,6 +85,11 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         await AssertAssigned(offered, _boris);
         await AssertAssigned(target, _anna);
         Assert.Equal(2, await _db.Shifts.CountAsync(shift => shift.Status == ShiftStatus.Published));
+        var messages = await _db.Notifications.AsNoTracking().ToListAsync();
+        Assert.Equal(2, messages.Count);
+        Assert.All(messages, n => Assert.Equal(NotificationKind.SwapApproved, n.Kind));
+        Assert.Equal(_yard.Name, Assert.Single(messages, n => n.EmployeeId == _anna.Id).CoffeeShopName);
+        Assert.Equal(_shore.Name, Assert.Single(messages, n => n.EmployeeId == _boris.Id).CoffeeShopName);
     }
 
     [Theory]
@@ -104,6 +110,11 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal(SwapStatus.Rejected, Assert.Single(await List(_peer)).Status);
         var repeatedDecision = await _manager.PutAsync($"{Swaps}/{swap.Id}/approve", null);
         Assert.Equal(peerRejects ? HttpStatusCode.NotFound : HttpStatusCode.Conflict, repeatedDecision.StatusCode);
+        var messages = await _db.Notifications.AsNoTracking().ToListAsync();
+        Assert.Equal(2, messages.Count);
+        Assert.All(messages, n => Assert.Equal(NotificationKind.SwapRejected, n.Kind));
+        Assert.Equal(_shore.Name, Assert.Single(messages, n => n.EmployeeId == _anna.Id).CoffeeShopName);
+        Assert.Equal(_yard.Name, Assert.Single(messages, n => n.EmployeeId == _boris.Id).CoffeeShopName);
         await AssertAssigned(offered, _anna);
         await AssertAssigned(target, _boris);
     }
@@ -256,6 +267,7 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
             _manager.PutAsync($"{Swaps}/{second.Id}/approve", null));
         Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }, results.Select(r => r.StatusCode).Order());
         var firstWon = results[0].IsSuccessStatusCode;
+        Assert.Equal(2, await _db.Notifications.CountAsync(n => n.Kind == NotificationKind.SwapApproved));
         var swaps = await List(_applicant);
         Assert.Equal(firstWon ? first.Id : second.Id, Assert.Single(swaps, s => s.Status == SwapStatus.Approved).Id);
         Assert.Equal(firstWon ? second.Id : first.Id, Assert.Single(swaps, s => s.Status == SwapStatus.Expired).Id);

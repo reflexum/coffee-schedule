@@ -147,6 +147,7 @@ public sealed class Shift
         }
 
         var now = publishedAtUtc ?? DateTimeOffset.UtcNow;
+        AssignmentVersion++;
         Status = ShiftStatus.Published;
         PublishedAtUtc = now;
         UpdatedAtUtc = now;

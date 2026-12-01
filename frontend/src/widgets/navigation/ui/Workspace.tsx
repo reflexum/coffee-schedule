@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, CalendarDays, CalendarRange, ClipboardList, LogOut, UsersRound } from 'lucide-react';
-import { ActionIcon } from '@mantine/core';
+import { ArrowLeftRight, Bell, CalendarDays, CalendarRange, ClipboardList, LogOut, UsersRound } from 'lucide-react';
+import { ActionIcon, Indicator } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
+import { unreadQuery } from '@/entities/notification';
 import { myProfileQuery, type Session } from '@/entities/session';
 import { positionLabels } from '@/entities/workforce';
 import { Brand, EmployeeAvatar } from '@/shared/ui';
@@ -19,6 +20,7 @@ interface Props { session: Session; logout: () => void; children: ReactNode }
 
 export function Workspace({ session, logout, children }: Props) {
   const profile = useQuery(myProfileQuery(session.employeeId));
+  const unread = useQuery(unreadQuery(session.employeeId));
   const name = profile.data?.fullName ?? session.fullName;
   const leadership = session.position === 'Manager' || session.position === 'ShiftLead';
   const myLinks = [schedule];
@@ -36,6 +38,11 @@ export function Workspace({ session, logout, children }: Props) {
       <Icon size={19} strokeWidth={1.7} aria-hidden /><span>{compact ? short : text}</span>
     </NavLink>);
 
+  const hasUnread = unread.data === true;
+  const inbox = <ActionIcon component={NavLink} to="/notifications" className="inbox-link" variant="subtle" color="forest"
+    aria-label={hasUnread ? 'Уведомления, есть непрочитанные' : 'Уведомления'} title="Уведомления">
+    <Indicator disabled={!hasUnread} size={8} offset={1} color="orange"><Bell size={18} /></Indicator>
+  </ActionIcon>;
   const exit = <ActionIcon variant="subtle" color="gray" aria-label="Выйти из аккаунта" title="Выйти из аккаунта" onClick={logout}><LogOut size={18} /></ActionIcon>;
   const profileLink = <NavLink to="/profile" className="account-link" aria-label={'Мой профиль · ' + name}>
     <EmployeeAvatar name={name} photo={profile.data?.avatar} size={36} />
@@ -48,9 +55,9 @@ export function Workspace({ session, logout, children }: Props) {
         {leadership && <><p className="nav-group">Управление</p>{links(management)}</>}
         <p className="nav-group">Моя работа</p>{links(myLinks)}
       </nav>
-      <div className="profile">{profileLink}{exit}</div>
+      <div className="profile">{profileLink}{inbox}{exit}</div>
     </aside>
-    <header className="workspace-mobile-head"><Brand /><div className="mobile-account">{profileLink}{exit}</div></header>
+    <header className="workspace-mobile-head"><Brand /><div className="mobile-account">{profileLink}{inbox}{exit}</div></header>
     <main ref={mainRef} className="workspace-main">{children}</main>
     <nav className="workspace-tabs" aria-label="Разделы приложения">{links(leadership ? [...management, ...myLinks] : myLinks, true)}</nav>
   </div>;

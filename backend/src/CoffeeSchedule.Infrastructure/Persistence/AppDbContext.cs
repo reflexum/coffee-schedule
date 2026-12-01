@@ -18,6 +18,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<EmployeeShopAccess> EmployeeShopAccesses => Set<EmployeeShopAccess>();
 
+    public DbSet<EmployeeNotification> Notifications => Set<EmployeeNotification>();
+
     public DbSet<Shift> Shifts => Set<Shift>();
 
     public DbSet<ShiftSwap> ShiftSwaps => Set<ShiftSwap>();

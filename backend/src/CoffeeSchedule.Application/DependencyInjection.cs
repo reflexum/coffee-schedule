@@ -1,6 +1,7 @@
 using CoffeeSchedule.Application.Auth;
 using CoffeeSchedule.Application.CoffeeShops;
 using CoffeeSchedule.Application.Employees;
+using CoffeeSchedule.Application.Notifications;
 using CoffeeSchedule.Application.Preferences;
 using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Application.Schedule;
@@ -27,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<PreferenceService>();
         services.AddScoped<ProfileService>();
         services.AddScoped<ScheduleService>();
+        services.AddScoped<INotificationService, ScheduleNotificationService>();
+        services.AddScoped<INotificationSender, InboxNotificationSender>();
+        services.AddScoped<NotificationInbox>();
         return services;
     }
 }

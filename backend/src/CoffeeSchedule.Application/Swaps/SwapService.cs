@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Notifications;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeSchedule.Application.Swaps;
 
-public sealed class SwapService(IAppDbContext db, TimeProvider clock)
+public sealed class SwapService(IAppDbContext db, TimeProvider clock, INotificationService notifications)
 {
     private static readonly Position[] BaristaPositions = Enum.GetValues<Position>()
         .Where(required => Shift.IsPositionCompatible(Position.Barista, required)).ToArray();
@@ -73,6 +74,10 @@ public sealed class SwapService(IAppDbContext db, TimeProvider clock)
             {
                 await RequireEligibleAsync(row.Swap, now, ct);
             }
+            else
+            {
+                notifications.SwapDecided(row.Swap);
+            }
             return row.Response(now);
         }, deferOverlaps: false, ct);
 
@@ -88,6 +93,7 @@ public sealed class SwapService(IAppDbContext db, TimeProvider clock)
                 await RequireEligibleAsync(row.Swap, now, ct);
             }
             row.Swap.ManagerResponse(approve, now);
+            notifications.SwapDecided(row.Swap);
             return row.Response(now);
         }, deferOverlaps: approve, ct);
 

@@ -53,6 +53,7 @@ button, input, select, textarea { font: inherit; }
 .workspace-link.selected { color: var(--forest); background: var(--accent-light); font-weight: 740; }
 .profile { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding-top: 18px; }
 .account-link { min-width: 0; flex: 1; display: flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--ink); text-decoration: none; border-radius: .5rem; }
+.inbox-link[aria-current="page"] { background: var(--accent-light); }
 .account-link:hover, .account-link[aria-current="page"] { color: var(--forest); background: var(--accent-light); }
 .account-caption { min-width: 0; }
 .profile b, .profile small { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
@@ -94,7 +95,7 @@ button, input, select, textarea { font: inherit; }
   .mobile-account { display: flex; align-items: center; min-width: 0; gap: 5px; }
   .mobile-account .account-caption { display: none; }
   .mobile-account .account-link { min-width: 44px; justify-content: center; }
-  .mobile-account button { width: 44px; height: 44px; flex: none; }
+  .mobile-account button, .mobile-account .inbox-link { width: 44px; height: 44px; flex: none; }
   .workspace-tabs {
     display: flex;
     justify-content: space-evenly;

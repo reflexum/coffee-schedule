@@ -12,6 +12,7 @@ const ManagerPage = lazy(() => import('@/pages/manager').then(m => ({ default: m
 const MySchedulePage = lazy(() => import('@/pages/my-schedule').then(m => ({ default: m.MySchedulePage })));
 const SwapsPage = lazy(() => import('@/pages/swaps').then(m => ({ default: m.SwapsPage })));
 const PreferencesPage = lazy(() => import('@/pages/preferences').then(m => ({ default: m.PreferencesPage })));
+const NotificationsPage = lazy(() => import('@/pages/notifications').then(m => ({ default: m.NotificationsPage })));
 const ProfilePage = lazy(() => import('@/pages/profile').then(m => ({ default: m.ProfilePage })));
 const TeamPage = lazy(() => import('@/pages/team').then(m => ({ default: m.TeamPage })));
 
@@ -65,6 +66,7 @@ function WorkspaceRoutes() {
   return <Workspace session={session} logout={logout}>
     <Suspense fallback={<Loader size="sm" aria-label="Загрузка раздела" />}>
       <Routes>
+        <Route path="/notifications" element={<NotificationsPage employeeId={session.employeeId} />} />
         <Route path="/profile" element={<ProfilePage session={session} />} />
         <Route path="/schedule" element={<MySchedulePage canPlan={canPlan} />} />
         {session.position === 'Barista' && <Route path="/swaps" element={<SwapsPage session={session} />} />}

@@ -148,8 +148,11 @@ public class ShiftTests
 
         shift.UpdateSchedule(start, end, Position.Barista, Guid.NewGuid(), null, created.AddMinutes(1));
         Assert.Equal(created.AddMinutes(1), shift.UpdatedAtUtc);
+        var draftVersion = shift.AssignmentVersion;
         shift.Publish(created.AddMinutes(2));
+        Assert.Equal(draftVersion + 1, shift.AssignmentVersion);
         shift.Publish(created.AddMinutes(3));
+        Assert.Equal(draftVersion + 1, shift.AssignmentVersion);
         Assert.Equal(created.AddMinutes(2), shift.PublishedAtUtc);
         Assert.Equal(shift.PublishedAtUtc, shift.UpdatedAtUtc);
         shift.Cancel(created.AddMinutes(4));

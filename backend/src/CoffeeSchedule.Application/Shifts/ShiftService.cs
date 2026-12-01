@@ -1,4 +1,5 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Notifications;
 using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Entities;
 using CoffeeSchedule.Domain.Enums;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeSchedule.Application.Shifts;
 
-public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService assignments)
+public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService assignments, INotificationService notifications)
 {
     public async Task<ShiftResponse> CreateAsync(
         CreateShiftRequest request,
@@ -92,12 +93,14 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
                 cancellationToken);
         }
 
+        var before = PublishedAssignment.From(shift, shift.CoffeeShop);
         shift.UpdateSchedule(
             request.StartsAt,
             request.EndsAt,
             request.RequiredPosition,
             request.AssignedEmployeeId,
             request.Notes);
+        notifications.ShiftChanged(before, PublishedAssignment.From(shift, shift.CoffeeShop));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -114,7 +117,9 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             .FirstOrDefaultAsync(x => x.Id == shiftId, cancellationToken)
             ?? throw new NotFoundException($"Смена '{shiftId}' не найдена.");
 
+        var before = PublishedAssignment.From(shift, shift.CoffeeShop);
         shift.Publish();
+        notifications.ShiftChanged(before, PublishedAssignment.From(shift, shift.CoffeeShop));
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee);
@@ -152,6 +157,7 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
         foreach (var shift in draftShifts)
         {
             shift.Publish(publishedAt);
+            notifications.ShiftChanged(null, PublishedAssignment.From(shift, shop));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -173,7 +179,9 @@ public sealed class ShiftService(IAppDbContext dbContext, ShiftAssignmentService
             .FirstOrDefaultAsync(x => x.Id == shiftId, cancellationToken)
             ?? throw new NotFoundException($"Смена '{shiftId}' не найдена.");
 
+        var before = PublishedAssignment.From(shift, shift.CoffeeShop);
         shift.Cancel();
+        notifications.ShiftChanged(before, null);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return MapToResponse(shift, shift.CoffeeShop.Name, shift.AssignedEmployee);
