@@ -115,7 +115,8 @@ public sealed class Shift
             assignedEmployeeId,
             notes);
 
-        if (StartsAtUtc != startsAtUtc || EndsAtUtc != endsAtUtc || AssignedEmployeeId != assignedEmployeeId)
+        if (StartsAtUtc != startsAtUtc || EndsAtUtc != endsAtUtc ||
+            RequiredPosition != requiredPosition || AssignedEmployeeId != assignedEmployeeId)
         {
             AssignmentVersion++;
         }
