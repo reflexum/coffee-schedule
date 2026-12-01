@@ -18,6 +18,5 @@ export default defineConfig(({ mode }) => {
     test: { include: ['tests/**/*.test.{ts,tsx}'], maxWorkers: 2 },
     build: { license: { fileName: 'licenses.txt' } },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    server: { proxy: { '/api': 'http://127.0.0.1:5118' } },
   };
 });

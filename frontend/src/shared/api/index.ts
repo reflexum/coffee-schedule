@@ -47,7 +47,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
         ? JSON.parse(response.data)
         : response.data;
     } else {
-      const response = await fetch(route, { ...options, headers });
+      const localApi = new URL(window.location.origin);
+      localApi.port = '5118';
+      const url = new URL(route, import.meta.env.VITE_API_ORIGIN || localApi.origin);
+      const response = await fetch(url.href, { ...options, headers });
       status = response.status;
       const body = await response.text();
       if (body && response.headers.get('content-type')?.includes('json')) data = JSON.parse(body);

@@ -15,11 +15,11 @@ afterEach(() => {
 it('сотрудник открывает профиль, сохраняет имя и меняет свой пароль', async () => {
   const account = { employeeId: 'barista', position: 'Barista' as const, fullName: 'Анна Волкова' };
   const fetchApi = vi.fn<typeof fetch>(async (input, init) => {
-    if (input === '/api/v1/profile/me') {
+    if (input === 'http://localhost:5118/api/v1/profile/me') {
       if (init?.method === 'PATCH') Object.assign(account, JSON.parse(String(init.body)));
       return Response.json({ ...account, avatar: null });
     }
-    if (input === '/api/v1/profile/me/password' && init?.method === 'PUT') return new Response(null, { status: 204 });
+    if (input === 'http://localhost:5118/api/v1/profile/me/password' && init?.method === 'PUT') return new Response(null, { status: 204 });
     return new Response(null, { status: 404 });
   });
   vi.stubGlobal('fetch', fetchApi);
@@ -51,7 +51,7 @@ it('сотрудник открывает профиль, сохраняет и�
   await user.type(confirmation, 'different-password');
   await user.click(screen.getByRole('button', { name: 'Сменить пароль' }));
   expect(await screen.findByText('Пароль изменён')).toBeVisible();
-  expect(fetchApi).toHaveBeenCalledWith('/api/v1/profile/me/password', expect.objectContaining({
+  expect(fetchApi).toHaveBeenCalledWith('http://localhost:5118/api/v1/profile/me/password', expect.objectContaining({
     method: 'PUT', body: JSON.stringify({ currentPassword: 'previous-password', newPassword: 'different-password' }),
   }));
 });
