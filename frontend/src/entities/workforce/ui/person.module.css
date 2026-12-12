@@ -1,0 +1,123 @@
+.card {
+  container-type: inline-size;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: var(--panel-shadow);
+  overflow: clip;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3cqw, 2rem);
+  padding: clamp(1.25rem, 3.5cqw, 2.5rem);
+  background: var(--brand-cream);
+  position: relative;
+}
+.identity::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 12px;
+  background: conic-gradient(#eba53866 25%, transparent 0 50%, #eba53866 0 75%, transparent 0) 0 0 / 24px 24px;
+}
+.portrait {
+  --portrait-size: 5.75rem;
+  position: relative;
+  flex: none;
+  border: 4px solid var(--cream);
+  border-radius: 50%;
+  background: var(--cream);
+}
+.portrait :global(.mantine-Avatar-placeholder) { background: var(--forest); color: var(--cream); }
+.portrait button {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 36px;
+  height: 36px;
+  overflow: visible;
+  border: 3px solid var(--cream);
+  background: var(--cream);
+  box-shadow: 0 2px 6px #61441329;
+  color: var(--forest);
+}
+.portrait button:hover { background: var(--accent-light); }
+.portrait button::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+.bio { min-width: 0; color: #59451d; font-size: .94rem; font-weight: 650; }
+.name { display: flex; align-items: center; gap: .55rem; margin-block-start: .2rem; }
+.name h2 { margin: 0; font-size: clamp(1.32rem, 4cqw, 2.05rem); line-height: 1.18; letter-spacing: -.042em; }
+.name button { flex: none; color: var(--ink); background: #fff9e289; }
+.name button:hover { background: var(--cream); }
+.contacts {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+  gap: .6rem 1.1rem;
+  padding: 1rem clamp(1rem, 3.5cqw, 2.5rem);
+}
+.contacts:empty { display: none; }
+.contacts a {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: .94rem;
+  font-weight: 660;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.contacts a:hover { color: var(--forest); text-decoration: underline; }
+.contacts svg { flex: none; color: var(--forest); }
+.contacts small { display: block; font-size: .8rem; color: var(--secondary); font-weight: 550; }
+.shops { margin: 0; padding: 0; list-style: none; }
+.shops li { display: flex; align-items: center; gap: .85rem; padding-block: .9rem; overflow-wrap: anywhere; }
+.shops li + li { border-top: 1px solid var(--line); }
+.shops li:first-child { padding-top: 0; }
+.shops li:last-child { padding-bottom: 0; }
+.coffee {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  background: var(--paper);
+  border-radius: .85rem;
+  color: var(--forest);
+}
+.shopName { display: flex; flex-wrap: wrap; gap: .25rem .65rem; align-items: center; line-height: 1.35; }
+.shopName small {
+  color: var(--forest);
+  background: var(--accent-light);
+  border-radius: .45rem;
+  padding: .18rem .48rem;
+  font-weight: 680;
+  font-size: .74rem;
+}
+.address, .empty { color: var(--secondary); font-size: .86rem; margin: 0; }
+@container (min-width: 43rem) {
+  .identity { padding-right: 14rem; }
+  .identity::before {
+    content: '';
+    position: absolute;
+    inset: .6rem 2.8rem 1.15rem auto;
+    width: 9.5rem;
+    background: url('/coffee-mascot.webp') center / contain no-repeat;
+  }
+}
+@container (max-width: 36rem) {
+  .contacts { grid-template-columns: minmax(0, 1fr); gap: .45rem; padding-block: .75rem; }
+  .identity { padding: 1rem 1rem 1.65rem; }
+  .portrait { --portrait-size: 4.65rem; }
+  .name button { width: 44px; height: 44px; }
+  .bio { font-size: .85rem; }
+  .name { gap: .3rem; }
+  .name h2 { font-size: 1.22rem; }
+}
+@container (max-width: 20rem) {
+  .identity { padding-inline: .75rem; gap: .7rem; }
+  .portrait { --portrait-size: 4rem; }
+  .portrait button { bottom: -13px; }
+  .name h2 { font-size: 1.07rem; }
+  .contacts a { gap: .65rem; font-size: .86rem; }
+}

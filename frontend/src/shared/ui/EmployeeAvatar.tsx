@@ -3,7 +3,7 @@ import { Avatar } from '@mantine/core';
 interface Props {
   name: string;
   photo?: string | null;
-  size: number;
+  size: number | string;
 }
 
 export function EmployeeAvatar({ name, photo, size }: Props) {

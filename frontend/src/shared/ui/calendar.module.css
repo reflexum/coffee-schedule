@@ -1,0 +1,55 @@
+.stepper { display: flex; align-items: center; }
+.stepper button {
+  display: grid;
+  place-items: center;
+  font-size: .82rem;
+  font-weight: 720;
+  background: transparent;
+  cursor: pointer;
+  border-radius: .65rem;
+  color: var(--forest);
+  border: none;
+  padding: 0 .45rem;
+  min-height: 38px;
+  min-width: 38px;
+}
+.stepper button:nth-child(2) { border: 1px solid var(--line); background: var(--surface); padding-inline: .8rem; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.18rem, .8vw, .65rem); }
+.week button {
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
+  padding: .8rem 0 .65rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: .9rem;
+  cursor: pointer;
+  min-width: 0;
+}
+.week span { font-size: .82rem; font-weight: 640; opacity: .8; }
+.week span::first-letter { text-transform: uppercase; }
+.week strong { line-height: 1.15; font-weight: 760; font-size: 1.55rem; }
+.week i { border-radius: 50%; width: 6px; height: 6px; margin-top: .13rem; }
+.week i[data-shift] { background: var(--forest); }
+.week button[aria-current] { background: #ffe4a0; color: #473719; }
+.week button[aria-pressed=true] { background: var(--forest); color: white; }
+.week [aria-pressed=true] i[data-shift] { background: var(--brand-cream); }
+@media (hover: hover) {
+  .week button:hover:not([aria-pressed=true]), .stepper button:hover { background: var(--accent-light); }
+}
+@media (pointer: coarse) {
+  .stepper button { min-height: 44px; min-width: 42px; }
+}
+@media (width < 38em) {
+  .stepper button { font-size: .77rem; padding: 0; min-width: 34px; }
+  .stepper button:nth-child(2) { padding-inline: .46rem; min-height: 36px; }
+  .week button { padding: .52rem 0 .48rem; gap: .18rem; border-radius: .72rem; }
+  .week span { font-size: .73rem; }
+  .week strong { font-size: 1.18rem; }
+  .week i { width: 5px; height: 5px; }
+}
+@media (width < 40em) and (height < 42em) {
+  .week button { padding: .3rem 0; gap: .1rem; }
+  .week strong { font-size: 1.05rem; }
+}

@@ -4,7 +4,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { DateTimePicker } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, CircleAlert } from 'lucide-react';
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { api, ApiError } from '@/shared/api';
@@ -186,6 +186,10 @@ export function ShiftEditor({ shop, day, shift, initialPosition = 'Barista', ini
       </div>
       {error && !confirmCancel && <div className={styles.feedback}>
         <Alert color="red" role="alert">{error}</Alert>
+      </div>}
+      {!readOnly && !started && !error && chosenAvailable && chosen.medicalExpired && <div role="status" className={styles.medicalWarning}>
+        <CircleAlert size={17} />
+        <span>На эту смену медосмотр просрочен. Назначение можно сохранить.</span>
       </div>}
       {!readOnly && <div className={styles.footer}>
         {shift && !started && <Button type="button" variant="subtle" color="red" disabled={!!pending || confirmCancel} aria-label="Отменить смену"

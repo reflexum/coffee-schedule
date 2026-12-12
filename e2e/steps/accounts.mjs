@@ -89,6 +89,12 @@ Then('в составе видны сотрудники, а действия у�
   await expect(roster.getByText(this.staff.name, { exact: true })).toBeVisible();
   await expect(roster.getByText(this.lead.name, { exact: true })).toBeVisible();
   await expect(roster.getByRole('button', { name: 'Добавить', exact: true })).toHaveCount(0);
+  await roster.getByRole('button', { name: 'Профиль · ' + this.staff.name }).click();
+  const profile = this.page.getByRole('dialog', { name: 'Профиль сотрудника' });
+  await expect(profile.getByRole('link', { name: /Телефон/ })).toHaveAttribute('href', 'tel:' + this.staff.phone);
+  await expect(profile.getByText('Медкнижка')).toHaveCount(0);
+  await expect(profile.getByRole('button', { name: /документы|пароль|закрепить/i })).toHaveCount(0);
+  await profile.getByRole('button', { name: 'Закрыть профиль' }).click();
   await roster.getByRole('button', { name: 'Закрыть команду' }).click();
   await expect(this.page.getByRole('button', { name: 'Добавить кофейню' })).toHaveCount(0);
   const response = await this.page.request.post(apiOrigin + '/api/v1/employees', {

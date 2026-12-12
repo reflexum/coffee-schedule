@@ -33,6 +33,7 @@ it('сотрудник открывает профиль, сохраняет и�
 
   const profile = await screen.findByRole('heading', { name: 'Мой профиль' });
   expect(profile).toBeVisible();
+  await user.click(await screen.findByRole('button', { name: 'Изменить имя' }));
   const name = await screen.findByRole('textbox', { name: 'Имя и фамилия' });
   expect(name).toHaveValue('Анна Волкова');
   await user.clear(name);
@@ -41,7 +42,8 @@ it('сотрудник открывает профиль, сохраняет и�
   expect(await screen.findByText('Имя сохранено')).toBeVisible();
   expect(within(screen.getByRole('complementary')).getByRole('link', { name: /Анна Береговая/ })).toBeInTheDocument();
 
-  await user.type(screen.getByLabelText('Текущий пароль', { exact: false, selector: 'input' }), 'previous-password');
+  await user.click(screen.getByRole('button', { name: 'Пароль' }));
+  await user.type(await screen.findByLabelText('Текущий пароль', { exact: false, selector: 'input' }), 'previous-password');
   await user.type(screen.getByLabelText('Новый пароль', { exact: false, selector: 'input' }), 'different-password');
   await user.type(screen.getByLabelText('Повторите пароль', { exact: false, selector: 'input' }), 'mismatch');
   await user.click(screen.getByRole('button', { name: 'Сменить пароль' }));

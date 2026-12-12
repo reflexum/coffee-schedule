@@ -25,10 +25,17 @@ export interface CoffeeShop {
 export interface Employee {
   id: string;
   fullName: string;
+  avatar?: string | null;
   email: string;
   phone: string;
   position: Position;
   primaryCoffeeShopId: string | null;
   isActive: boolean;
   accessibleCoffeeShopIds: string[];
+  medical?: {
+    medicalStatus: 'Unknown' | 'Valid' | 'Expired';
+    medicalValidUntil: string | null;
+    medicalReminder: 'Expiring' | 'Expired' | null;
+    daysLeft: number | null;
+  };
 }

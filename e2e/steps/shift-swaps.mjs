@@ -35,9 +35,12 @@ Then('в исходящих заявках Яны обмен ждёт ответ
 
 When('Кира принимает предложение Яны', async function () {
   await this.openAs(this.kira);
-  await this.page.getByRole('link', { name: 'Обмены', exact: true }).click();
+  const swaps = this.page.getByRole('link', { name: 'Обмены', exact: true });
+  await expect(swaps).toHaveAccessibleDescription(/Ждут вашего решения — 1/);
+  await swaps.click();
   await this.page.getByRole('button', { name: 'Согласиться', exact: true }).click();
   await expect(this.page.getByText('На согласовании', { exact: true })).toBeVisible();
+  await expect(swaps).toHaveAccessibleDescription('');
 });
 
 Then('до решения управляющего у Киры остаётся смена в «Кедре»', async function () {
@@ -49,6 +52,7 @@ Then('до решения управляющего у Киры остаётся 
 
 When('управляющий одобряет обмен Яны и Киры в планировании', async function () {
   await this.openAs(manager);
+  await expect(this.page.getByRole('link', { name: 'Обмены', exact: true })).toHaveAccessibleDescription(/Ждут вашего решения — 1/);
   await this.page.getByRole('link', { name: 'Обмены', exact: true }).click();
   const decision = this.page.waitForResponse(response =>
     response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/approve'));

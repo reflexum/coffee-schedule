@@ -16,6 +16,7 @@ interface Coworker {
 interface MyShift {
   attendance?: Attendance | null;
   shiftId: string;
+  coffeeShopId: string;
   coffeeShopName: string;
   coffeeShopAddress: string;
   timeZoneId: string;

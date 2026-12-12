@@ -24,22 +24,25 @@ const client = new QueryClient({
   },
 });
 
-function logout() {
-  setSession(null);
+async function logout() {
+  await setSession(null);
   client.clear();
 }
 
 configureApiSession(() => getSession()?.accessToken, token => {
-  if (getSession()?.accessToken === token) logout();
+  if (getSession()?.accessToken === token) void logout();
 });
 
 const theme = createTheme({
   fontFamily: "'Manrope Variable', system-ui, sans-serif",
-  headings: { fontFamily: "'Manrope Variable', system-ui, sans-serif", fontWeight: '750' },
+  headings: { fontFamily: "'Manrope Variable', system-ui, sans-serif", fontWeight: '800' },
   primaryColor: 'forest',
   primaryShade: 7,
   defaultRadius: 'md',
-  colors: { forest: ['#edf6f0', '#dbeae0', '#b8d2c2', '#96b7a4', '#749e88', '#588770', '#3a7059', '#245643', '#183e33', '#102d25'] },
+  colors: {
+    forest: ['#f0f8f2', '#deefe5', '#bddfcd', '#94c9ae', '#6bb392', '#499a77', '#2a7d5c', '#19583f', '#154833', '#103b2b'],
+    gray: ['#faf9f6', '#f3f2ed', '#e9e8e1', '#ddddd4', '#c4c6bc', '#858982', '#686f68', '#4b544d', '#373e39', '#222b25'],
+  },
   cursorType: 'pointer',
   components: {
     TimePicker: {
@@ -67,7 +70,7 @@ function WorkspaceRoutes() {
   return <Workspace session={session} logout={logout}>
     <Suspense fallback={<Loader size="sm" aria-label="Загрузка раздела" />}>
       <Routes>
-        <Route path="/notifications" element={<NotificationsPage employeeId={session.employeeId} />} />
+        <Route path="/notifications" element={<NotificationsPage session={session} />} />
         <Route path="/timesheet" element={<TimesheetPage />} />
         <Route path="/profile" element={<ProfilePage session={session} />} />
         <Route path="/schedule" element={<MySchedulePage canPlan={canPlan} />} />

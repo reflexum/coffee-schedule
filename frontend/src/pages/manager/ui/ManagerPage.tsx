@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActionIcon, Alert, Button, Group, Modal, Select, Skeleton, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Modal, Select, Skeleton, Stack, Text } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useMediaQuery } from '@mantine/hooks';
-import { ArrowLeftRight, CalendarDays, ChevronLeft, ChevronRight, MessageSquareText, Plus, Send, Store } from 'lucide-react';
+import { CalendarDays, Clock3, MapPin, MessageSquareText, Plus, Send, Store } from 'lucide-react';
+import { PeriodNavigation } from '@/shared/ui';
 import { api } from '@/shared/api';
 import { readableTimeZone } from '@/shared/lib/time-zone';
 import { workforceQueryKeys, type CoffeeShop } from '@/entities/workforce';
@@ -64,26 +65,28 @@ export function ManagerPage() {
   });
   function navigate(day: string | null) { setAnchor(day); setNotice(null); }
 
+  const publishWeek = <Button variant="default" leftSection={<Send size={16} />} disabled={!draftCount || !shifts.isSuccess}
+    onClick={() => { publish.reset(); setConfirmation(true); }}>Опубликовать неделю</Button>;
+
   return <section className={styles.page}>
     <header className={styles.heading}><h1>Планирование смен</h1>
-      <Group gap="xs">
-        {session?.position === 'Manager' && <Button component={Link} to="/planner/swaps" variant="default" leftSection={<ArrowLeftRight size={17} />}>Обмены</Button>}
+      <Group gap="xs" className={styles.actions}>
         {shop && <Button leftSection={<Plus size={17} />} disabled={!shop.isActive} onClick={() => setEditor({ day: selectedDay, position: 'Barista' })}>Новая смена</Button>}
       </Group>
     </header>
     {shops.isPending && <Skeleton height={55} aria-label="Загрузка кофеен" />}
     {shops.isError && <QueryFailure title="Не удалось загрузить кофейни" error={shops.error} retry={() => void shops.refetch()} />}
-    {shops.isSuccess && !shop && <Stack className={styles.blank} align="flex-start" gap="sm">
+    {shops.isSuccess && !shop && <Stack className={styles.blank} align="center" gap="sm">
+      <img src="/coffee-mascot.webp" width="128" height="117" alt="" />
       <Text>{session?.position === 'Manager' ? 'Добавьте первую кофейню, чтобы составить расписание.' : 'Управляющий ещё не добавил кофейню.'}</Text>
       {session?.position === 'Manager' && <Button component={Link} to="/team" variant="light">Открыть команду</Button>}
     </Stack>}
     {shop && <>
       <div className={styles.location}>
-        <span className={styles.storeIcon}><Store size={21} strokeWidth={1.6} /></span>
-        <Select aria-label="Кофейня" value={shop.id} variant="unstyled" allowDeselect={false} data={(shops.data ?? []).map(s => ({value:s.id,label:s.name}))}
+        <Select aria-label="Кофейня" value={shop.id} leftSection={<Store size={18} />} allowDeselect={false} data={(shops.data ?? []).map(s => ({value:s.id,label:s.name}))}
           onChange={value => {setShopId(value); setNotice(null);}} />
-        <span className={styles.address}>{shop.address}</span>
-        <span className={styles.hours}>{shop.openingTime.slice(0,5)}–{shop.closingTime.slice(0,5)} · {zone}</span>
+        <span className={styles.address}><MapPin size={15} />{shop.address}</span>
+        <span className={styles.hours}><Clock3 size={15} />{shop.openingTime.slice(0,5)}–{shop.closingTime.slice(0,5)} · {zone}</span>
       </div>
       {notice && <Alert color={notice.warnings?.length ? 'orange' : 'forest'} title={notice.message} role="status" withCloseButton closeButtonLabel="Закрыть сообщение" onClose={() => setNotice(null)}>
         {notice.warnings?.map(w => <div key={w}>{w}</div>)}</Alert>}
@@ -94,14 +97,10 @@ export function ManagerPage() {
               dropdownType={compact ? 'modal' : 'popover'}
               modalProps={{ centered: true, xOffset: 6, title: 'Выбрать неделю', withCloseButton: true, closeButtonProps: { 'aria-label': 'Закрыть календарь' } }}
               valueFormatter={() => weekLabel(days)} onChange={value => { if(value) navigate(value); }} />
-            <div className={styles.stepper}>
-              <ActionIcon variant="subtle" aria-label="Предыдущая неделя" onClick={() => navigate(moveDate(selectedDay,-7))}><ChevronLeft size={17}/></ActionIcon>
-              <Button size="compact-sm" variant="subtle" onClick={() => navigate(null)}>Сегодня</Button>
-              <ActionIcon variant="subtle" aria-label="Следующая неделя" onClick={() => navigate(moveDate(selectedDay,7))}><ChevronRight size={17}/></ActionIcon>
-            </div>
+            <PeriodNavigation onPrevious={() => navigate(moveDate(selectedDay, -7))} onToday={() => navigate(null)}
+              onNext={() => navigate(moveDate(selectedDay, 7))} />
           </div>
-          <Button size="xs" variant="default" leftSection={<Send size={14} />} disabled={!draftCount || !shifts.isSuccess}
-            onClick={() => { publish.reset(); setConfirmation(true); }}>Опубликовать неделю</Button>
+          {!compact && publishWeek}
         </div>
         {wishes.isError && <QueryFailure title="Пожелания команды не загрузились" error={wishes.error} retry={() => void wishes.refetch()} />}
         {shifts.isPending && <Skeleton height={220} aria-label="Загрузка расписания" />}
@@ -111,7 +110,9 @@ export function ManagerPage() {
             canCreate={shop.isActive} onSelectDay={navigate} onPlan={setEditor}/>
           <footer className={styles.summary}><span>Смен за неделю <b>{shifts.data.length}</b></span><span>Черновиков <b>{draftCount}</b></span>
             {unassigned > 0 && <span>Без назначения <b>{unassigned}</b></span>}
-            {!!wishes.data?.length && <span className={styles.wishLegend}><MessageSquareText size={14}/> Пожелания сотрудников</span>}</footer>
+            {!!wishes.data?.length && <span className={styles.wishLegend}><MessageSquareText size={14}/> Пожелания сотрудников</span>}
+            {compact && publishWeek}
+          </footer>
         </>}
       </div>
       {editor && <ShiftEditor shop={shop} day={editor.day} shift={editor.shift} initialPosition={editor.position} initialWindow={editor.window} initialEmployeeId={editor.employeeId}

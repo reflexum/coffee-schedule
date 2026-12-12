@@ -1,3 +1,43 @@
-.page { display: grid; gap: 1rem; max-width: 62rem; }
-.request { display: grid; gap: 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .85rem 1.5rem; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.15rem; max-width: 62rem; }
+.heading, .header, .footer { display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; }
+.count { display: inline-grid; place-items: center; min-width: 1.35rem; padding: 0 .28rem; height: 1.35rem; border-radius: .7rem; font-size: .75rem; background: var(--brand-cream); color: var(--ink); }
+.success, .title, .actions { display: flex; align-items: center; gap: .5rem; }
+.success { font-size: .88rem; font-weight: 650; color: var(--forest); }
+.success svg { flex: none; }
+.empty { display: grid; justify-items: center; gap: .35rem; padding: clamp(2rem, 6vw, 4rem) .5rem; text-align: center; text-wrap: balance; }
+.empty img { margin-bottom: .5rem; }
+.request {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(1rem, 2vw, 1.35rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  box-shadow: var(--panel-shadow);
+  overflow-wrap: anywhere;
+}
+.title { font-size: 1rem; font-weight: 750; letter-spacing: -.025em; }
+.header time { display: block; font-size: .8rem; color: var(--secondary); margin-top: .2rem; }
+.badge { display: inline-flex; padding: .36rem .7rem; font-weight: 700; font-size: .8rem; color: #885117; background: #fff1d2; border-radius: .6rem; }
+.badge[data-status='Expired'] { background: #eeefec; color: var(--secondary); }
+.badge[data-status='Rejected'] { background: #fff0ec; color: #9c3723; }
+.badge[data-status='Approved'] { background: var(--accent-light); color: var(--forest); }
+.pair {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1.2rem; align-items: start; padding: 1rem 1.2rem; background: var(--paper); border-radius: .95rem;
+}
+.pair > svg { align-self: center; justify-self: center; color: var(--forest); }
+.footer p { flex: 1 1 17rem; margin: 0; color: var(--secondary); font-size: .85rem; text-wrap: pretty; }
+@media (width < 42em) {
+  .request { gap: .85rem; padding: .9rem; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .85rem; }
+  .pair > svg { transform: rotate(90deg); }
+  .actions { width: 100%; }
+  .actions button { flex: 1; padding-inline: .5rem; }
+}
+@media (width < 24em) {
+  .page { gap: .85rem; }
+  .heading a { padding-inline: .7rem; }
+  .actions button { font-size: .8rem; }
+}
