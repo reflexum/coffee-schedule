@@ -19,6 +19,10 @@ public sealed class ShiftSwapsController(SwapService swaps, ICurrentUserService 
     public async Task<ActionResult<IReadOnlyList<SwapResponse>>> List(CancellationToken ct) =>
         Ok(await swaps.ListAsync(ActorId, ct));
 
+    [HttpGet("pending-count")]
+    [Authorize(Roles = $"{nameof(Position.Barista)},{nameof(Position.Manager)}")]
+    public Task<int> PendingCount(CancellationToken ct) => swaps.PendingCountAsync(ActorId, ct);
+
     [HttpGet("options")]
     [Authorize(Roles = nameof(Position.Barista))]
     public async Task<ActionResult<IReadOnlyList<SwapShiftResponse>>> Options([FromQuery] Guid targetShiftId, CancellationToken ct) =>

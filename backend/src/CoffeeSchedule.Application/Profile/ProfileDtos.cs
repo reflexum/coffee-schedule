@@ -3,11 +3,42 @@ using FluentValidation;
 
 namespace CoffeeSchedule.Application.Profile;
 
-public sealed record ProfileResponse(Guid EmployeeId, string FullName, Position Position, string? Avatar, EmployeeDocuments Documents, bool CanViewTimesheet);
+public sealed record ProfileShop(Guid Id, string Name, string Address);
+
+public sealed record ProfileResponse(Guid EmployeeId, string FullName, Position Position, string? Avatar,
+    EmployeeDocuments Documents, bool CanViewTimesheet, string Email, string Phone, Guid? PrimaryCoffeeShopId, IReadOnlyList<ProfileShop> Shops);
 
 public enum MedicalStatus { Unknown, Valid, Expired }
 
-public sealed record EmployeeDocuments(DateOnly? MedicalValidUntil, MedicalStatus MedicalStatus, string? CertificationLevel, DateOnly? LastDocumentCheck);
+public enum MedicalReminderKind { Expiring, Expired }
+
+public record MedicalSummary(DateOnly? MedicalValidUntil, int? DaysLeft)
+{
+    internal const int ReminderDays = 14;
+
+    public MedicalStatus MedicalStatus => DaysLeft switch
+    {
+        null => MedicalStatus.Unknown,
+        < 0 => MedicalStatus.Expired,
+        _ => MedicalStatus.Valid
+    };
+
+    public MedicalReminderKind? MedicalReminder => DaysLeft switch
+    {
+        < 0 => MedicalReminderKind.Expired,
+        <= ReminderDays => MedicalReminderKind.Expiring,
+        _ => null
+    };
+
+    internal static DateOnly LocalDate(DateTimeOffset instant, string? timeZoneId) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(instant, timeZoneId ?? TimeZoneInfo.Utc.Id).DateTime);
+
+    internal static MedicalSummary For(DateOnly? until, DateTimeOffset instant, string? timeZoneId) =>
+        new(until, until?.DayNumber - LocalDate(instant, timeZoneId).DayNumber);
+}
+
+public sealed record EmployeeDocuments(DateOnly? MedicalValidUntil, int? DaysLeft, string? CertificationLevel, DateOnly? LastDocumentCheck)
+    : MedicalSummary(MedicalValidUntil, DaysLeft);
 
 public sealed record UpdateDocumentsRequest(DateOnly? MedicalValidUntil, string? CertificationLevel, DateOnly? LastDocumentCheck);
 

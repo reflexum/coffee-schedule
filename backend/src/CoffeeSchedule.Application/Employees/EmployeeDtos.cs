@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Enums;
 using FluentValidation;
 
@@ -21,7 +23,9 @@ public sealed record EmployeeResponse(
     Position Position,
     Guid? PrimaryCoffeeShopId,
     bool IsActive,
-    IReadOnlyList<Guid> AccessibleCoffeeShopIds);
+    IReadOnlyList<Guid> AccessibleCoffeeShopIds,
+    string? Avatar,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MedicalSummary? Medical = null);
 
 public sealed class CreateEmployeeRequestValidator : AbstractValidator<CreateEmployeeRequest>
 {

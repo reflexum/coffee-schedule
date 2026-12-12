@@ -53,7 +53,9 @@ public sealed class ProfileService(
     private async Task<Employee> CurrentEmployeeAsync(CancellationToken cancellationToken)
     {
         var id = currentUser.EmployeeId ?? throw new UnauthorizedException("Не удалось определить текущего сотрудника.");
-        return await db.Employees.Include(e => e.PrimaryCoffeeShop).SingleOrDefaultAsync(e => e.Id == id && e.IsActive, cancellationToken)
+        return await db.Employees.Include(e => e.PrimaryCoffeeShop)
+            .Include(e => e.ShopAccesses).ThenInclude(access => access.CoffeeShop)
+            .SingleOrDefaultAsync(e => e.Id == id && e.IsActive, cancellationToken)
             ?? throw new UnauthorizedException("Профиль сотрудника недоступен.");
     }
 
@@ -63,7 +65,12 @@ public sealed class ProfileService(
     public async Task<EmployeeDocuments> UpdateDocumentsAsync(Guid employeeId, UpdateDocumentsRequest request, CancellationToken cancellationToken)
     {
         var employee = await EmployeeWithShopAsync(employeeId, cancellationToken);
-        employee.UpdateDocuments(request.MedicalValidUntil, request.CertificationLevel, request.LastDocumentCheck, Today(employee));
+        var changedDeadline = employee.MedicalValidUntil != request.MedicalValidUntil;
+        var today = MedicalSummary.LocalDate(clock.GetUtcNow(), employee.PrimaryCoffeeShop?.TimeZoneId);
+        employee.UpdateDocuments(request.MedicalValidUntil, request.CertificationLevel, request.LastDocumentCheck, today);
+        // A concurrent read of the previous deadline must be cleared even if this request loaded a null timestamp.
+        if (changedDeadline)
+            db.Employees.Entry(employee).Property(e => e.MedicalReminderReadAtUtc).IsModified = true;
         await db.SaveChangesAsync(cancellationToken);
         return Documents(employee);
     }
@@ -72,20 +79,16 @@ public sealed class ProfileService(
         await db.Employees.Include(e => e.PrimaryCoffeeShop).SingleOrDefaultAsync(e => e.Id == employeeId, cancellationToken)
             ?? throw new NotFoundException("Сотрудник не найден.");
 
-    private DateOnly Today(Employee employee)
-    {
-        var zone = employee.PrimaryCoffeeShop is { } shop ? TimeZoneInfo.FindSystemTimeZoneById(shop.TimeZoneId) : TimeZoneInfo.Utc;
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
-    }
-
     private EmployeeDocuments Documents(Employee employee)
     {
-        var status = employee.MedicalValidUntil is not { } until ? MedicalStatus.Unknown
-            : until < Today(employee) ? MedicalStatus.Expired : MedicalStatus.Valid;
-        return new(employee.MedicalValidUntil, status, employee.CertificationLevel, employee.LastDocumentCheck);
+        var summary = MedicalSummary.For(employee.MedicalValidUntil, clock.GetUtcNow(), employee.PrimaryCoffeeShop?.TimeZoneId);
+        return new(summary.MedicalValidUntil, summary.DaysLeft, employee.CertificationLevel, employee.LastDocumentCheck);
     }
 
     private ProfileResponse ToProfile(Employee employee) =>
         new(employee.Id, employee.FullName, employee.Position, EmployeeAvatar.ToDataUrl(employee.AvatarJpeg), Documents(employee),
-            reportSettings.Value.CanRead(employee.Id, employee.Position));
+            reportSettings.Value.CanRead(employee.Id, employee.Position), employee.Email, employee.Phone, employee.PrimaryCoffeeShopId,
+            employee.ShopAccesses.Select(access => access.CoffeeShop)
+                .OrderByDescending(shop => shop.Id == employee.PrimaryCoffeeShopId).ThenBy(shop => shop.Name)
+                .Select(shop => new ProfileShop(shop.Id, shop.Name, shop.Address)).ToList());
 }

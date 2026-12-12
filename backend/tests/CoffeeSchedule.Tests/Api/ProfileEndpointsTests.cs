@@ -25,6 +25,13 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
 
         var initial = await barista.GetFromJsonAsync<JsonElement>(Profile);
         Assert.Equal(baristaId, initial.GetProperty("employeeId").GetGuid());
+        Assert.Equal(BaristaEmail, initial.GetProperty("email").GetString());
+        Assert.Equal("+79990000111", initial.GetProperty("phone").GetString());
+        Assert.Equal(shopId, initial.GetProperty("primaryCoffeeShopId").GetGuid());
+        var shop = Assert.Single(initial.GetProperty("shops").EnumerateArray());
+        Assert.Equal(shopId, shop.GetProperty("id").GetGuid());
+        Assert.Equal("Чайка", shop.GetProperty("name").GetString());
+        Assert.Equal("Мира, 2", shop.GetProperty("address").GetString());
         Assert.Equal(JsonValueKind.Null, initial.GetProperty("avatar").ValueKind);
         Assert.False(initial.TryGetProperty("passwordHash", out _));
 
@@ -39,6 +46,7 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         update.EnsureSuccessStatusCode();
         var updated = await update.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Анна Лис", updated.GetProperty("fullName").GetString());
+        Assert.Equal(shopId, Assert.Single(updated.GetProperty("shops").EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal("Barista", updated.GetProperty("position").GetString());
         var bossProfile = await manager.GetFromJsonAsync<JsonElement>(Profile);
         Assert.Equal(boss.FullName, bossProfile.GetProperty("fullName").GetString());
@@ -88,6 +96,7 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         var saved = await barista.PutAsJsonAsync(Profile + "/avatar", new { image = png });
         saved.EnsureSuccessStatusCode();
         var profile = await saved.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(shopId, Assert.Single(profile.GetProperty("shops").EnumerateArray()).GetProperty("id").GetGuid());
         var avatar = profile.GetProperty("avatar").GetString()!;
         const string jpegPrefix = "data:image/jpeg;base64,";
         Assert.StartsWith(jpegPrefix, avatar);
@@ -96,6 +105,9 @@ public class ProfileEndpointsTests(PostgresFixture postgres)
         Assert.Equal(128, normalized.Height);
         var candidate = await GetCandidateAsync(manager, shopId);
         Assert.Equal(avatar, candidate.GetProperty("avatar").GetString());
+        var employees = await manager.GetFromJsonAsync<JsonElement>("/api/v1/employees");
+        var listed = Assert.Single(employees.EnumerateArray(), e => e.GetProperty("id").GetGuid() == baristaId);
+        Assert.Equal(avatar, listed.GetProperty("avatar").GetString());
 
         const string start = "2026-12-01T08:00:00Z";
         const string end = "2026-12-01T16:00:00Z";
