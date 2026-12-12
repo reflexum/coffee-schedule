@@ -35,6 +35,17 @@ test('после закрытия приложения вход сохраняе
   await expect(reopened.getByRole('heading', { name: 'Вход в команду' })).toBeVisible();
 });
 
+test('выход сбрасывает сохранённый вход даже при ошибке удаления из хранилища', async ({ page }) => {
+  await login(page);
+  await page.evaluate(() => {
+    Storage.prototype.removeItem = () => { throw new Error('Storage unavailable'); };
+  });
+  await page.getByRole('button', { name: 'Выйти из аккаунта' }).click();
+  await expect(page.getByRole('heading', { name: 'Вход в команду' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Вход в команду' })).toBeVisible();
+});
+
 test('при обрыве загрузки приложения повторный запуск сохраняет сеанс и не зацикливается', async ({ page }) => {
   await login(page);
   let failures = 0;
