@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Group, Loader, Stack, Tabs, Text, TextInput, Title } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Clock3, Coffee, Plus, Search, UserRoundPlus, UsersRound } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSession } from '@/entities/session';
 import { workforceQueryKeys, type CoffeeShop, type Employee } from '@/entities/workforce';
 import { ChangePasswordDialog } from '@/features/change-password';
@@ -10,6 +10,8 @@ import { api } from '@/shared/api';
 import { EmployeeForm, ShopAccessForm, ShopForm } from './DirectoryForms';
 import { type RosterGroup, employeeCount, findEmployee } from '../model/roster';
 import { DocumentsDialog } from './DocumentsDialog';
+import { EmployeeProfile } from './EmployeeProfile';
+import { MedicalRoster } from './MedicalRoster';
 import { ShopRoster } from './ShopRoster';
 import styles from './team.module.css';
 
@@ -18,7 +20,7 @@ type Form =
   | { kind: 'employee'; primaryShopId?: string }
   | { kind: 'shopAccess'; employee: Employee }
   | { kind: 'addExisting'; shop: CoffeeShop }
-  | { kind: 'documents' | 'password'; employee: Employee };
+  | { kind: 'person' | 'documents' | 'password'; employee: Employee };
 
 function DirectoryError({ title, message, retry }: { title: string; message: string; retry: () => void }) {
   return <Alert color="red" title={title} role="alert">
@@ -30,8 +32,10 @@ function DirectoryError({ title, message, retry }: { title: string; message: str
 export function TeamPage() {
   const session = useSession();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const canManage = session?.position === 'Manager';
   const canView = canManage || session?.position === 'ShiftLead';
+  const medicalView = canManage && params.get('view') === 'medical';
   const client = useQueryClient();
   const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState<string | null>(null);
@@ -50,6 +54,8 @@ export function TeamPage() {
 
   const allShops = shops.data ?? [];
   const people = employees.data ?? [];
+  const active = people.filter(person => person.isActive);
+  const reminders = active.filter(person => person.medical?.medicalReminder).length;
   const groups: RosterGroup[] = allShops.map(shop => ({
     id: shop.id, name: shop.name, shop, people: people.filter(person => person.accessibleCoffeeShopIds.includes(shop.id)),
   }));
@@ -71,10 +77,24 @@ export function TeamPage() {
     setGroupId(group.id);
   }
 
+  const personActions = {
+    onGrant: (employee: Employee) => setForm({ kind: 'shopAccess', employee }),
+    onDocuments: (employee: Employee) => {
+      setMessage('');
+      setForm({ kind: 'documents', employee });
+    },
+    onPassword: (employee: Employee) => {
+      if (employee.id === session?.employeeId) void navigate('/profile');
+      else setForm({ kind: 'password', employee });
+    },
+  };
+
   function saved(text: string) {
     setMessage(text);
-    setSearch('');
-    setRosterSearch('');
+    if (form?.kind !== 'documents') {
+      setSearch('');
+      setRosterSearch('');
+    }
     const changedLists = form?.kind === 'shop'
       ? [['shops']]
       : [workforceQueryKeys.employees, ['shop-preferences'], ['assignment-candidates']];
@@ -82,24 +102,9 @@ export function TeamPage() {
     setForm(null);
   }
 
-  return (
-    <section className={styles.page}>
-      <header className={styles.header}>
-        <Title order={1}>Команда</Title>
-        {canManage && <Group gap="xs" className={styles.controls}>
-          <Button variant="default" leftSection={<UserRoundPlus size={16} />} onClick={() => setForm({ kind: 'employee' })}>Новый сотрудник</Button>
-          <Button leftSection={<Plus size={16} />} onClick={() => setForm({ kind: 'shop' })}>Добавить кофейню</Button>
-        </Group>}
-      </header>
-
+  const directory = <Stack gap="lg">
       <TextInput type="search" aria-label="Поиск по кофейням и сотрудникам" leftSection={<Search size={17} />}
         value={search} onChange={event => setSearch(event.currentTarget.value)} placeholder="Кофейня, адрес или сотрудник" className={styles.search} />
-
-      {message && !activeGroup && <Alert color="forest" role="status" withCloseButton onClose={() => setMessage('')}>{message}</Alert>}
-      {shops.isError && <DirectoryError title="Не удалось загрузить кофейни" message={shops.error.message} retry={() => void shops.refetch()} />}
-      {employees.isError && <DirectoryError title="Не удалось загрузить команду" message={employees.error.message} retry={() => void employees.refetch()} />}
-      {(shops.isPending || employees.isPending) && <Group role="status"><Loader size="sm" /><Text size="sm">Загружаем команду…</Text></Group>}
-
       {ready && visible.length > 0 && <ul className={styles.shops} aria-label="Кофейни и их команды">
         {visible.map(group => (
           <li key={group.id}>
@@ -124,18 +129,46 @@ export function TeamPage() {
         <strong>{query ? 'Совпадений не найдено' : 'Кофеен пока нет'}</strong>
         {query && <Button size="xs" variant="subtle" onClick={() => setSearch('')}>Сбросить поиск</Button>}
       </Stack>}
+    </Stack>;
+
+  return (
+    <section className={styles.page}>
+      <header className={styles.header}>
+        <Title order={1}>Команда</Title>
+        {canManage && !medicalView && <Group gap="xs" className={styles.controls}>
+          <Button variant="default" leftSection={<UserRoundPlus size={16} />} onClick={() => setForm({ kind: 'employee' })}>Новый сотрудник</Button>
+          <Button leftSection={<Plus size={16} />} onClick={() => setForm({ kind: 'shop' })}>Добавить кофейню</Button>
+        </Group>}
+      </header>
+
+      {message && !activeGroup && <Alert color="forest" role="status" withCloseButton onClose={() => setMessage('')}>{message}</Alert>}
+      {shops.isError && <DirectoryError title="Не удалось загрузить кофейни" message={shops.error.message} retry={() => void shops.refetch()} />}
+      {employees.isError && <DirectoryError title="Не удалось загрузить команду" message={employees.error.message} retry={() => void employees.refetch()} />}
+      {(shops.isPending || employees.isPending) && <Group role="status"><Loader size="sm" /><Text size="sm">Загружаем команду…</Text></Group>}
+
+      {canManage ? <Tabs keepMounted={false} value={medicalView ? 'medical' : 'shops'} onChange={view => {
+        setMessage('');
+        setParams(view === 'medical' ? { view } : {}, { replace: true });
+      }}>
+        <Tabs.List mb="lg" aria-label="Разделы команды">
+          <Tabs.Tab value="shops">Кофейни</Tabs.Tab>
+          <Tabs.Tab value="medical" rightSection={reminders > 0 && <span className={styles.reminders}
+            aria-label={`Требуют внимания · ${reminders}`}>{reminders}</span>}>Медкнижки</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="shops">{directory}</Tabs.Panel>
+        <Tabs.Panel value="medical">
+          {ready && <MedicalRoster people={active} shops={allShops} onEdit={personActions.onDocuments} />}
+        </Tabs.Panel>
+      </Tabs> : directory}
 
       {activeGroup && !form && <ShopRoster group={activeGroup} shops={allShops} canManage={canManage}
         canAssign={!!activeGroup.shop?.isActive && people.some(person => person.isActive && !person.accessibleCoffeeShopIds.includes(activeGroup.id))}
         search={rosterSearch} onSearch={setRosterSearch} message={message} onClose={() => setGroupId(null)}
         onNewEmployee={() => setForm({ kind: 'employee', primaryShopId: activeGroup.shop?.id })}
         onAddExisting={() => activeGroup.shop && setForm({ kind: 'addExisting', shop: activeGroup.shop })}
-        onGrant={employee => setForm({ kind: 'shopAccess', employee })}
-        onDocuments={employee => setForm({ kind: 'documents', employee })}
-        onPassword={employee => {
-          if (employee.id === session?.employeeId) void navigate('/profile');
-          else setForm({ kind: 'password', employee });
-        }} />}
+        onProfile={employee => setForm({ kind: 'person', employee })} {...personActions} />}
+      {form?.kind === 'person' && <EmployeeProfile employee={form.employee} shops={allShops} canManage={canManage}
+        onClose={() => setForm(null)} {...personActions} />}
       {canManage && form?.kind === 'employee' && <EmployeeForm shops={allShops} initialShopId={form.primaryShopId}
         onClose={() => setForm(null)} onSaved={saved} />}
       {canManage && form?.kind === 'shop' && <ShopForm onClose={() => setForm(null)} onSaved={saved} />}

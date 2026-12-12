@@ -3,11 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#fdfdf9" />
+    <meta name="theme-color" content="#fffdf7" />
     <link rel="icon" href="/coffee.svg" type="image/svg+xml" />
     <title>CoffeeSchedule — Расписание кофеен</title>
+    <script>
+      // This must run even when the main module or one of its imports fails to download.
+      (() => {
+        let failed = false;
+        function recover() {
+          if (failed) return;
+          failed = true;
+          if (!history.state?.retriedLoad && navigator.onLine) {
+            history.replaceState({ ...history.state, retriedLoad: true }, '');
+            setTimeout(() => location.reload(), 400);
+            return;
+          }
+          document.getElementById('root').hidden = true;
+          document.getElementById('load-error').hidden = false;
+        }
+        window.addEventListener('error', event => {
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') recover();
+        }, true);
+        window.addEventListener('vite:preloadError', recover);
+      })();
+    </script>
   </head>
   <body>
+    <div id="load-error" hidden role="alert" style="max-width: 26rem; margin: 15vh auto; padding: 1.5rem; color: #1d2c24; font: 1rem/1.5 system-ui, sans-serif">
+      <strong style="font-size: 1.25rem">Не удалось загрузить приложение</strong>
+      <p>Проверьте подключение к интернету и попробуйте ещё раз.</p>
+      <button type="button" onclick="location.reload()" style="background: #19583f; color: white; border: 0; border-radius: .75rem; padding: .8rem 1rem; font: inherit; cursor: pointer">Загрузить снова</button>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

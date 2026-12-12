@@ -21,4 +21,11 @@ public sealed class NotificationsController(NotificationInbox inbox) : Controlle
         await inbox.MarkReadAsync(id, ct);
         return NoContent();
     }
+
+    [HttpPut("medical/read")]
+    public async Task<IActionResult> MarkMedicalRead(ReadMedicalReminderRequest request, CancellationToken ct)
+    {
+        await inbox.MarkMedicalReadAsync(request, ct);
+        return NoContent();
+    }
 }

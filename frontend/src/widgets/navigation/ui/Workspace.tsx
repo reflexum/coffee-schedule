@@ -4,6 +4,7 @@ import { ArrowLeftRight, Bell, CalendarDays, CalendarRange, ClipboardList, FileS
 import { ActionIcon, Indicator } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { unreadQuery } from '@/entities/notification';
+import { pendingSwapsQuery } from '@/entities/shift-swap';
 import { myProfileQuery, type Session } from '@/entities/session';
 import { positionLabels } from '@/entities/workforce';
 import { Brand, EmployeeAvatar } from '@/shared/ui';
@@ -21,12 +22,14 @@ interface Props { session: Session; logout: () => void; children: ReactNode }
 export function Workspace({ session, logout, children }: Props) {
   const profile = useQuery(myProfileQuery(session.employeeId));
   const unread = useQuery(unreadQuery(session.employeeId));
+  const pending = useQuery(pendingSwapsQuery(session.employeeId, session.position));
   const name = profile.data?.fullName ?? session.fullName;
   const leadership = session.position === 'Manager' || session.position === 'ShiftLead';
   const canViewTimesheet = profile.data?.canViewTimesheet ?? session.position === 'Manager';
   const managementLinks = leadership ? [...management] : [];
+  if (session.position === 'Manager') managementLinks.splice(1, 0, { ...swaps, path: '/planner/swaps' });
   if (canViewTimesheet) managementLinks.push({ path: '/timesheet', text: 'Табель', short: 'Табель', icon: FileSpreadsheet });
-  const myLinks = [schedule];
+  const myLinks = [leadership ? { ...schedule, short: 'Смены' } : schedule];
   if (session.position === 'Barista') myLinks.push(swaps);
   if (!leadership) myLinks.push(preferences);
   const { pathname } = useLocation();
@@ -36,10 +39,14 @@ export function Workspace({ session, logout, children }: Props) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const links = (items: typeof myLinks, compact = false) => items.map(({ path, text, short, icon: Icon }) =>
-    <NavLink key={path} to={path} className={({ isActive }) => 'workspace-link' + (isActive ? ' selected' : '')}>
+  const links = (items: typeof myLinks, compact = false) => items.map(({ path, text, short, icon: Icon }) => {
+    const count = path.endsWith('/swaps') ? pending.data ?? 0 : 0;
+    return <NavLink key={path} to={path} end aria-description={count > 0 ? `Ждут вашего решения — ${count}` : undefined}
+      className={({ isActive }) => 'workspace-link' + (isActive ? ' selected' : '')}>
       <Icon size={19} strokeWidth={1.7} aria-hidden /><span>{compact ? short : text}</span>
-    </NavLink>);
+      {count > 0 && <b className="pending-count" aria-hidden>{count > 99 ? '99+' : count}</b>}
+    </NavLink>;
+  });
 
   const hasUnread = unread.data === true;
   const inbox = <ActionIcon component={NavLink} to="/notifications" className="inbox-link" variant="subtle" color="forest"

@@ -1,5 +1,7 @@
 using CoffeeSchedule.Application.Abstractions;
+using CoffeeSchedule.Application.Profile;
 using CoffeeSchedule.Domain.Entities;
+using CoffeeSchedule.Domain.Enums;
 using CoffeeSchedule.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,7 +9,9 @@ namespace CoffeeSchedule.Application.Employees;
 
 public sealed class EmployeeService(
     IAppDbContext dbContext,
-    IPasswordHasherService passwordHasher)
+    IPasswordHasherService passwordHasher,
+    ICurrentUserService currentUser,
+    TimeProvider clock)
 {
     public async Task<EmployeeResponse> CreateAsync(
         CreateEmployeeRequest request,
@@ -57,13 +61,15 @@ public sealed class EmployeeService(
 
     public async Task<IReadOnlyList<EmployeeResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var employees = await dbContext.Employees
+        var showMedical = currentUser.Position == Position.Manager;
+        var now = clock.GetUtcNow();
+        return await dbContext.Employees
             .AsNoTracking()
-            .Include(x => x.ShopAccesses)
             .OrderBy(x => x.FullName)
+            .Select(e => new EmployeeResponse(e.Id, e.FullName, e.Email, e.Phone, e.Position, e.PrimaryCoffeeShopId, e.IsActive,
+                e.ShopAccesses.Select(a => a.CoffeeShopId).ToList(), EmployeeAvatar.ToDataUrl(e.AvatarJpeg),
+                showMedical ? MedicalSummary.For(e.MedicalValidUntil, now, e.PrimaryCoffeeShop == null ? null : e.PrimaryCoffeeShop.TimeZoneId) : null))
             .ToListAsync(cancellationToken);
-
-        return employees.Select(MapToResponse).ToList();
     }
 
     public async Task GrantShopAccessAsync(
@@ -110,5 +116,6 @@ public sealed class EmployeeService(
             employee.Position,
             employee.PrimaryCoffeeShopId,
             employee.IsActive,
-            employee.ShopAccesses.Select(x => x.CoffeeShopId).ToList());
+            employee.ShopAccesses.Select(x => x.CoffeeShopId).ToList(),
+            EmployeeAvatar.ToDataUrl(employee.AvatarJpeg));
 }

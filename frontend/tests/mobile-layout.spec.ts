@@ -78,3 +78,18 @@ test('в низком окне можно подтвердить дату выш
   await expect(confirm).toBeHidden();
   await expect(page.getByRole('button', { name: 'Закрыть редактор смены' })).toBeVisible();
 });
+
+test('на ширине 320 пикселей шапка, дни недели и смены не выходят за границы экрана', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/#/planner');
+  const day = page.getByRole('button', { name: /вторник, 1 декабря/i });
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => document.fonts.ready);
+  for (const element of [page.getByRole('banner'), page.getByRole('main'), page.getByRole('group', { name: 'Дни недели' })]) {
+    expect(await element.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.getByRole('button', { name: /среда, 2 декабря/i }).tap();
+  await expect(page.getByRole('button', { name: /^Бариста 5,/ })).toHaveCount(0);
+  await day.tap();
+  await expect(page.getByRole('button', { name: /^Бариста 5,/ })).toBeVisible();
+});

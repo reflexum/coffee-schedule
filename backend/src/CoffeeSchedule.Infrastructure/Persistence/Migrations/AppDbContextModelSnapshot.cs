@@ -94,6 +94,9 @@ namespace CoffeeSchedule.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("LastDocumentCheck")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("MedicalReminderReadAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateOnly?>("MedicalValidUntil")
                         .HasColumnType("date");
 

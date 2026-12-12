@@ -3,7 +3,8 @@ import { ActionIcon, Alert, Button, Group, Modal, Skeleton, Stack, Text, Title }
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addMonths, endOfMonth, format, parseISO, startOfMonth } from 'date-fns';
 import { ru } from 'date-fns/locale';
-import { CalendarDays, ChevronLeft, ChevronRight, CircleMinus, Plus, Sun, Trash2 } from 'lucide-react';
+import { CircleMinus, Plus, Sun, Trash2 } from 'lucide-react';
+import { PeriodNavigation } from '@/shared/ui';
 import { api } from '@/shared/api';
 import type { ShiftPreference } from '@/entities/preference';
 import { PreferenceEditor } from '@/features/preference-editor';
@@ -52,11 +53,8 @@ export function PreferencesPage() {
       </div>
       <div className={css.toolbar}>
         <h2>{format(month, 'LLLL yyyy', { locale: ru })}</h2>
-        <Group gap={4} wrap="nowrap">
-          <ActionIcon size="lg" variant="subtle" aria-label="Предыдущий месяц" onClick={() => changeMonth(addMonths(month, -1))}><ChevronLeft size={19} /></ActionIcon>
-          <Button variant="default" size="xs" onClick={() => changeMonth(new Date())}>Этот месяц</Button>
-          <ActionIcon size="lg" variant="subtle" aria-label="Следующий месяц" onClick={() => changeMonth(addMonths(month, 1))}><ChevronRight size={19} /></ActionIcon>
-        </Group>
+        <PeriodNavigation month onPrevious={() => changeMonth(addMonths(month, -1))} onToday={() => changeMonth(new Date())}
+          onNext={() => changeMonth(addMonths(month, 1))} />
       </div>
       {lastAction && <Text c="green.9" role="status" size="sm" py="xs">{lastAction}</Text>}
       {query.isLoading && <Skeleton height={100} mt="md" role="status" aria-label="Загрузка пожеланий" />}
@@ -65,7 +63,7 @@ export function PreferencesPage() {
         <Button variant="default" size="xs" mt="sm" onClick={() => query.refetch()}>Повторить</Button>
       </Alert>}
       {query.data?.length === 0 && <div className={css.empty}>
-        <CalendarDays size={28} strokeWidth={1.4} aria-hidden />
+        <img src="/coffee-mascot.webp" width="104" height="95" alt="" />
         <Text fw={600}>На этот месяц пожеланий нет</Text>
         <Text size="sm" c="dimmed">Укажите, когда хотите выйти или будете недоступны.</Text>
       </div>}

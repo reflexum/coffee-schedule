@@ -45,6 +45,8 @@ public sealed class Employee
 
     public DateOnly? MedicalValidUntil { get; private set; }
 
+    public DateTimeOffset? MedicalReminderReadAtUtc { get; private set; }
+
     public string? CertificationLevel { get; private set; }
 
     public DateOnly? LastDocumentCheck { get; private set; }
@@ -58,6 +60,8 @@ public sealed class Employee
         if (level?.Length > 100)
             throw new DomainException("Уровень аттестации не может превышать 100 символов.");
 
+        if (MedicalValidUntil != medicalValidUntil)
+            MedicalReminderReadAtUtc = null;
         MedicalValidUntil = medicalValidUntil;
         CertificationLevel = string.IsNullOrEmpty(level) ? null : level;
         LastDocumentCheck = lastDocumentCheck;

@@ -13,6 +13,21 @@ public sealed class SwapService(IAppDbContext db, TimeProvider clock, INotificat
     private static readonly Position[] BaristaPositions = Enum.GetValues<Position>()
         .Where(required => Shift.IsPositionCompatible(Position.Barista, required)).ToArray();
 
+    public async Task<int> PendingCountAsync(Guid actorId, CancellationToken ct)
+    {
+        var role = await ActiveRoleAsync(actorId, ct);
+        var pending = role switch
+        {
+            Position.Manager => db.ShiftSwaps.Where(s => s.Status == SwapStatus.PendingManager),
+            Position.Barista => db.ShiftSwaps.Where(s => s.Status == SwapStatus.PendingPeer && s.PeerId == actorId),
+            _ => throw new ForbiddenException("Обмены доступны бариста и управляющему.")
+        };
+        // Match ShiftSwap.EffectiveStatus without loading the team's history on every screen.
+        var now = clock.GetUtcNow();
+        return await pending.CountAsync(s => s.OfferedStartUtc > now && s.TargetStartUtc > now &&
+            s.OfferedVersion == s.OfferedShift.AssignmentVersion && s.TargetVersion == s.TargetShift.AssignmentVersion, ct);
+    }
+
     public async Task<IReadOnlyList<SwapResponse>> ListAsync(Guid actorId, CancellationToken ct)
     {
         var role = await ActiveRoleAsync(actorId, ct);

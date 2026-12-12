@@ -1,5 +1,3 @@
-import { Coffee } from 'lucide-react';
-
 export function Brand() {
-  return <span className="brand"><span className="brand-mark"><Coffee size={22} strokeWidth={1.7} /></span>CoffeeSchedule</span>;
+  return <span className="brand"><img src="/coffee.svg" width="38" height="38" alt="" />CoffeeSchedule</span>;
 }

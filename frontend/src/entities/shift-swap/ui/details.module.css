@@ -1,0 +1,10 @@
+.details { display: grid; min-width: 0; gap: .13rem; font-size: .88rem; line-height: 1.4; overflow-wrap: anywhere; }
+.label, .shop, .interval { display: flex; align-items: center; gap: .4rem; }
+.label { color: var(--forest); font-weight: 720; margin-bottom: .28rem; }
+.date { font-weight: 600; }
+.date::first-letter { text-transform: uppercase; }
+.interval { flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+.interval strong { font-size: 1.1rem; letter-spacing: -.025em; font-weight: 750; }
+.interval small { font-size: .76rem; font-weight: 520; color: var(--secondary); }
+.shop { font-size: .84rem; color: var(--secondary); font-weight: 550; }
+.shop svg { flex: none; }

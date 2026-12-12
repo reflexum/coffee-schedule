@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Stack } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeftRight } from 'lucide-react';
 import { AttendanceSummary } from '@/entities/attendance';
 import { workforceQueryKeys } from '@/entities/workforce';
 import { api } from '@/shared/api';
 import type { WeekShift } from '../model/week';
+import css from './schedule.module.css';
 
-export function AttendanceActions({ shift }: { shift: WeekShift }) {
+export function ShiftActions({ shift, onOffer }: { shift: WeekShift; onOffer?: (shift: WeekShift) => void }) {
   const client = useQueryClient();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -23,6 +25,10 @@ export function AttendanceActions({ shift }: { shift: WeekShift }) {
   });
   const active = Date.parse(shift.startsAtUtc) <= now && now < Date.parse(shift.endsAtUtc);
   const started = !!shift.attendance?.actualStartUtc;
+  if (!started && onOffer && Date.parse(shift.startsAtUtc) > now) {
+    return <Button variant="light" leftSection={<ArrowLeftRight size={16} aria-hidden />} className={css.offer}
+      onClick={() => onOffer(shift)}>Обменять смену</Button>;
+  }
   if (!started && !active) return null;
   return <Stack mt="xs" align="flex-start" gap="xs">
     <AttendanceSummary attendance={shift.attendance} zone={shift.zone} />

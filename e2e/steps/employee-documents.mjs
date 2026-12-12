@@ -39,3 +39,45 @@ Then('Анна видит свои документы в профиле на т�
   await expect(this.page.getByText('Медосмотр · Просрочен, действовал до 01.02.2020')).toBeVisible();
   await expect(this.page.getByText('Уровень аттестации · Бариста II')).toBeVisible();
 });
+
+When('Анна читает напоминание о медкнижке и заходит с компьютера', async function () {
+  const page = this.page;
+  await page.getByRole('link', { name: 'Уведомления, есть непрочитанные' }).click();
+  const notice = page.getByRole('article').filter({ hasText: 'Медосмотр просрочен' });
+  await expect(notice.getByText('Новое', { exact: true })).toBeVisible();
+  await expect(notice).toContainText('01.02.2020');
+  expect(await page.getByRole('main').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await notice.getByRole('button', { name: 'Отметить прочитанным' }).click();
+  await expect(page.getByRole('link', { name: 'Уведомления', exact: true })).toBeVisible();
+  await this.openAs(this.anna);
+});
+
+Then('Анна видит прочитанное напоминание и переходит к своим документам', async function () {
+  const page = this.page;
+  await page.getByRole('link', { name: 'Уведомления', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Медосмотр просрочен' })).toBeVisible();
+  await expect(page.getByText('Новое', { exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Мои документы' }).click();
+  await expect(page.getByRole('region', { name: 'Мои документы' })).toBeFocused();
+});
+
+When('управляющий продлевает медкнижку Анны из списка просроченных', async function () {
+  await this.openAs(manager);
+  const page = this.page;
+  await page.getByRole('link', { name: /Уведомления/ }).click();
+  await page.getByRole('link', { name: /Медкнижки команды/ }).click();
+  await page.getByRole('button', { name: /Просрочены/ }).click();
+  const roster = page.getByRole('list', { name: 'Медкнижки сотрудников' });
+  await roster.getByRole('button', { name: /Анна Петрова/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Документы · Анна Петрова' });
+  await dialog.getByLabel('Медосмотр действителен до').fill('01.02.2099');
+  await dialog.getByRole('button', { name: 'Сохранить документы' }).click();
+  await expect(page.getByText('Документы сохранены')).toBeVisible();
+  await expect(roster.getByText('Анна Петрова')).toHaveCount(0);
+});
+
+Then('напоминание Анны исчезает', async function () {
+  await this.openAs(this.anna, true);
+  await this.page.getByRole('link', { name: 'Уведомления', exact: true }).click();
+  await expect(this.page.getByText('Уведомлений пока нет.')).toBeVisible();
+});

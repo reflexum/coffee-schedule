@@ -18,6 +18,7 @@ namespace CoffeeSchedule.Tests.Api;
 public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string Swaps = "/api/v1/shifts/swaps";
+    private const string PendingCount = Swaps + "/pending-count";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
@@ -71,8 +72,13 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal(_shore.Name, swap.OfferedShift.CoffeeShopName);
         Assert.Equal(_yard.TimeZoneId, swap.TargetShift.TimeZoneId);
         Assert.Equal(swap.Id, Assert.Single(await List(_peer)).Id);
+        Assert.Equal(0, await _applicant.GetFromJsonAsync<int>(PendingCount));
+        Assert.Equal(1, await _peer.GetFromJsonAsync<int>(PendingCount));
+        Assert.Equal(0, await _manager.GetFromJsonAsync<int>(PendingCount));
 
         await Respond(swap.Id, true);
+        Assert.Equal(0, await _peer.GetFromJsonAsync<int>(PendingCount));
+        Assert.Equal(1, await _manager.GetFromJsonAsync<int>(PendingCount));
         Assert.Equal(SwapStatus.PendingManager, Assert.Single(await List(_manager)).Status);
         await AssertAssigned(offered, _anna);
         await AssertAssigned(target, _boris);
@@ -82,6 +88,7 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
         decision.EnsureSuccessStatusCode();
         Assert.Equal(SwapStatus.Approved, Assert.Single(await List(_applicant)).Status);
         Assert.Equal(SwapStatus.Approved, Assert.Single(await List(_peer)).Status);
+        Assert.Equal(0, await _manager.GetFromJsonAsync<int>(PendingCount));
         await AssertAssigned(offered, _boris);
         await AssertAssigned(target, _anna);
         Assert.Equal(2, await _db.Shifts.CountAsync(shift => shift.Status == ShiftStatus.Published));
@@ -163,6 +170,8 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync(Swaps)).StatusCode);
         Assert.Empty(await List(outsider));
+        Assert.Equal(0, await outsider.GetFromJsonAsync<int>(PendingCount));
+        Assert.Equal(HttpStatusCode.Forbidden, (await shiftLead.GetAsync(PendingCount)).StatusCode);
         Assert.Empty(await List(_manager));
         Assert.Equal(HttpStatusCode.Forbidden, (await shiftLead.GetAsync(Swaps)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await intern.GetAsync(Swaps)).StatusCode);
@@ -270,6 +279,7 @@ public sealed class ShiftSwapEndpointsTests(PostgresFixture postgres) : IAsyncLi
 
         var expired = Assert.Single(await List(_applicant));
         Assert.Equal(SwapStatus.Expired, expired.Status);
+        Assert.Equal(0, await _manager.GetFromJsonAsync<int>(PendingCount));
         Assert.Equal(target.StartsAtUtc, expired.TargetShift.StartsAtUtc);
         Assert.Equal(HttpStatusCode.Conflict, (await _manager.PutAsync($"{Swaps}/{swap.Id}/approve", null)).StatusCode);
         await AssertAssigned(offered, _anna);

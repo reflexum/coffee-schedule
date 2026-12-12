@@ -1,5 +1,5 @@
 import { Radio, Text } from '@mantine/core';
-import { CalendarCheck2, CalendarOff, Clock3 } from 'lucide-react';
+import { CalendarCheck2, CalendarOff, CircleAlert, Clock3 } from 'lucide-react';
 import { formatInTimeZone } from 'date-fns-tz';
 import { ru } from 'date-fns/locale';
 import { positionLabels } from '@/entities/workforce';
@@ -53,7 +53,9 @@ export function CandidatePicker({ candidates, selected, zone, disabled, allowUna
         <span className={styles.personBody} id={'availability-' + person.employeeId}>
           <strong>{person.fullName}</strong>
           <span className={styles.role}>{positionLabels[person.position]}</span>
-          {person.medicalExpired && <span className={styles.unavailable}>На дату смены просрочен медосмотр</span>}
+          {person.medicalExpired && <span className={styles.unavailable}>
+            <CircleAlert size={14} /><span>На дату смены просрочен медосмотр</span>
+          </span>}
           {person.busyShifts.map((s, i) => <span key={i} className={styles.busy}>
             <Clock3 size={14}/><span>Занят · {s.coffeeShopName} · {busyWindow(s.startsAtUtc, s.endsAtUtc, zone)}</span>
           </span>)}
