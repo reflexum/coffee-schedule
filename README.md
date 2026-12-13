@@ -1,4 +1,9 @@
-# CoffeeSchedule
+<h1 id="coffeeschedule" align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/images/social-preview.png">
+    <img src="docs/images/header.png" width="100%" alt="CoffeeSchedule — расписание команды кофеен">
+  </picture>
+</h1>
 
 CoffeeSchedule помогает составлять расписание для сети кофеен. Управляющий планирует и публикует смены с учётом пожеланий и занятости. Сотрудник подаёт пожелания и просматривает опубликованное расписание с телефона или компьютера.
 
