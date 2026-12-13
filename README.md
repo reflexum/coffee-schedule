@@ -1,4 +1,4 @@
-<h1 align="center">
+<h1 id="coffeeschedule" align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/social-preview.png">
     <img src="docs/images/header.png" width="100%" alt="CoffeeSchedule — расписание команды кофеен">
