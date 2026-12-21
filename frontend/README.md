@@ -40,9 +40,10 @@ npm run dev
 
 ## Android и iOS
 
-В каталоге `frontend/` находятся проекты Capacitor 8.6 для Android Studio и Xcode. Перед сборкой укажите в `.env.local` адрес развернутого API, доступный с устройства, например `VITE_NATIVE_API_ORIGIN=https://coffee.example.org`. Путь `/api/v1` приложение добавляет самостоятельно.
+В каталоге `frontend/` находятся проекты Capacitor 9.2 для Android Studio и Xcode. Для сборки нужен Node.js 24 или новее. Перед сборкой укажите в `.env.local` адрес развернутого API, доступный с устройства, например `VITE_NATIVE_API_ORIGIN=https://coffee.example.org`. Путь `/api/v1` приложение добавляет самостоятельно.
 
 ```sh
+npm ci
 npm run native:sync
 npm run native:android
 # На macOS для iOS
@@ -60,7 +61,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-Для сборки Android нужны JDK 21 и Android SDK 36. На устройстве нужен Android System WebView на базе Chromium 111 или новее. Клиент iOS рассчитан на iOS 16.4 и новее. Для запуска нужны macOS и Xcode с симулятором или подключённым iPhone.
+Для сборки Android нужны JDK 21 и Android SDK 37. На устройстве нужны Android 8.0 или новее и Android System WebView на базе Chromium 111 или новее. Клиент iOS рассчитан на iOS 16.4 и новее. Для запуска нужны macOS и Xcode 27 или новее с симулятором или подключённым iPhone.
 
 ## Структура frontend/src
 
