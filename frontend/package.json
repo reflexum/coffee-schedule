@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": "^22.18.0 || >=24.0.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -22,10 +22,10 @@
     "lint": "eslint . --max-warnings=0 && steiger ./src && knip"
   },
   "dependencies": {
-    "@capacitor/android": "8.6.0",
+    "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
-    "@capacitor/filesystem": "^8.1.6",
-    "@capacitor/ios": "8.6.3",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "9.2.0",
     "@capacitor/share": "^9.0.2",
     "@fontsource-variable/manrope": "^5.2.0",
     "@mantine/core": "^9.8.3",
@@ -33,7 +33,7 @@
     "@mantine/form": "^9.8.3",
     "@mantine/hooks": "^9.8.3",
     "@tanstack/react-query": "^5.100.0",
-    "capacitor-secure-storage-plugin": "0.14.0",
+    "capacitor-secure-storage-plugin": "0.15.0",
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
     "dayjs": "^1.11.23",
@@ -43,7 +43,7 @@
     "react-router-dom": "^7.9.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3",
+    "@capacitor/cli": "9.2.0",
     "@eslint/js": "^10.0.1",
     "@feature-sliced/steiger-plugin": "^0.8.2",
     "@playwright/test": "1.65.1",
