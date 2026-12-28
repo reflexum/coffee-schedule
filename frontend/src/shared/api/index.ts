@@ -52,9 +52,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       }
       if (typeof data === 'string' && data && contentType?.includes('json')) data = JSON.parse(data);
     } else {
-      const localApi = new URL(window.location.origin);
-      localApi.port = '5118';
-      const url = new URL(route, import.meta.env.VITE_API_ORIGIN || localApi.origin);
+      const defaultApi = new URL(window.location.origin);
+      if (defaultApi.protocol === 'http:') defaultApi.port = '5118';
+      const url = new URL(route, import.meta.env.VITE_API_ORIGIN || defaultApi.origin);
       const response = await fetch(url.href, { ...options, headers });
       status = response.status;
       const body = await response.text();

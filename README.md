@@ -7,6 +7,10 @@
 
 CoffeeSchedule помогает составлять расписание для сети кофеен. Управляющий планирует и публикует смены с учётом пожеланий и занятости. Сотрудник подаёт пожелания и просматривает опубликованное расписание с телефона или компьютера.
 
+[Открыть демостенд](https://coffee.amsterserver.duckdns.org) · [Скачать APK для Android из последнего релиза](https://github.com/reflexum/coffee-schedule/releases/latest)
+
+Подписанный файл `CoffeeSchedule-<версия>.apk` подключается к демостенду. Для него подходят те же учётные записи, что и для веб-клиента на этом домене. Для подключения к своему серверу [соберите мобильный клиент с его адресом](frontend/README.md#android-и-ios).
+
 Основной способ отслеживания прогресса и задач — [Issues](https://github.com/reflexum/coffee-schedule/issues) и доска [Projects](https://github.com/orgs/reflexum/projects).  
 Правила командной разработки описаны в [CONTRIBUTING.md](CONTRIBUTING.md), шаблон для оформления изменений — в [.github/pull_request_template.md](.github/pull_request_template.md).
 
@@ -61,10 +65,12 @@ curl -fsS http://localhost:5118/health/ready
 | `API_PORT` | Порт API, по умолчанию `5118`. При смене порта задайте `VITE_API_ORIGIN` и соберите фронтенд. |
 | `WEB_BIND_ADDRESS` | Интерфейс для веб-клиента и API, по умолчанию `127.0.0.1`. |
 | `CORS_ALLOWED_ORIGINS` | Адреса веб-клиента, через запятую, без пути и завершающего слеша. По умолчанию разрешены loopback-адреса. |
-| `VITE_API_ORIGIN` | Адрес API для сборки фронтенда из исходников. Готовый веб-клиент по умолчанию использует хост страницы и порт `5118`. |
+| `VITE_API_ORIGIN` | Адрес API для сборки фронтенда из исходников. По умолчанию по HTTP клиент использует хост страницы и порт `5118`, по HTTPS — адрес и порт самой страницы. |
 | `POSTGRES_CONNECTION_STRING` | Полная строка подключения API к другой базе. По умолчанию используется сервис `postgres` и пароль из `POSTGRES_PASSWORD`. |
 | `JWT_SIGNING_KEY` | Секрет подписи сессий API. Хранится на сервере и передаётся при запуске. |
 | `ATTENDANCE_GRACE_MINUTES` | Порог опоздания в полных минутах. По умолчанию 5. Для запуска API без Compose задайте `Attendance__GraceMinutes`. |
+
+Для HTTPS за обратным прокси направьте `/api/`, `/health` и `/health/ready` в контейнер `backend`, остальные запросы — в `frontend`. Оба контейнера слушают порт `8080`. Если API доступен на отдельном порту или домене, укажите его полный адрес в `VITE_API_ORIGIN` и пересоберите веб-клиент.
 
 Для доступа из локальной сети укажите LAN-адрес компьютера в `WEB_BIND_ADDRESS` и адрес веб-клиента в `CORS_ALLOWED_ORIGINS`. Для сборки Capacitor укажите HTTPS-адрес API, доступный с телефона, в `VITE_NATIVE_API_ORIGIN`. Локальный вариант с ADB, а также запуск Android и iOS описаны в [инструкции мобильного клиента](frontend/README.md).
 
