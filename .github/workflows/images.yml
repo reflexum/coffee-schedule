@@ -95,7 +95,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
       - run: npm ci
       - run: npm run build:native
       - run: npx cap sync android
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: unsigned-apk
-      - run: sdkmanager 'build-tools;36.0.0'
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'build-tools;36.0.0'
       - name: Sign and verify the APK
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
