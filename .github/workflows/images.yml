@@ -1,4 +1,4 @@
-name: Container images
+name: Container images and Android APK
 
 on:
   pull_request:
@@ -26,7 +26,7 @@ jobs:
 
   publish-images:
     name: Publish ${{ matrix.component }}
-    needs: verify-images
+    needs: [verify-images, build-apk]
     if: >-
       github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
@@ -74,3 +74,75 @@ jobs:
           provenance: false
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
+
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VITE_NATIVE_API_ORIGIN: https://coffee.amsterserver.duckdns.org
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - name: Build release APK and check the bundled API address
+        env:
+          ORG_GRADLE_PROJECT_appVersionCode: ${{ github.run_number }}
+          ORG_GRADLE_PROJECT_appVersionName: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+        run: |
+          ./android/gradlew -p android :app:assembleRelease
+          unzip -p android/app/build/outputs/apk/release/app-release-unsigned.apk 'assets/public/assets/*.js' |
+            grep -F "$VITE_NATIVE_API_ORIGIN" > /dev/null
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: unsigned-apk
+          path: frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    needs: [build-apk, publish-images]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: android-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-apk
+      - run: sdkmanager 'build-tools;36.0.0'
+      - name: Sign and verify the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          keystore="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          apk="CoffeeSchedule-$GITHUB_REF_NAME.apk"
+          "$signer" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$apk" app-release-unsigned.apk
+          "$signer" verify --verbose --print-certs "$apk"
+      - name: Publish GitHub Release with the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "CoffeeSchedule-$GITHUB_REF_NAME.apk" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "CoffeeSchedule $GITHUB_REF_NAME" --generate-notes

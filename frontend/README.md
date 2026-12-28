@@ -63,6 +63,12 @@ cd android
 
 Для сборки Android нужны JDK 21 и Android SDK 37. На устройстве нужны Android 8.0 или новее и Android System WebView на базе Chromium 111 или новее. Клиент iOS рассчитан на iOS 16.4 и новее. Для запуска нужны macOS и Xcode 27 или новее с симулятором или подключённым iPhone.
 
+### Выпуск APK
+
+[Workflow сборки](../.github/workflows/images.yml) собирает APK с `VITE_NATIVE_API_ORIGIN=https://coffee.amsterserver.duckdns.org` и проверяет адрес в упакованном клиенте. Для выпуска отправьте тег вида `0.4.0` на проверенный коммит в `main`. Тег задаёт `versionName`, номер запуска workflow — `versionCode`. После публикации обоих образов в GHCR отдельное задание подписывает APK, проверяет подпись и создаёт GitHub Release с файлом `CoffeeSchedule-<версия>.apk`.
+
+Для подписи используется окружение GitHub Actions `android-release` с доступом только для тегов релизов. В нём нужны два секрета — `ANDROID_KEYSTORE_BASE64` (хранилище PKCS#12 с одним ключом в Base64) и `ANDROID_KEYSTORE_PASSWORD` (общий пароль хранилища и ключа). Сохраните резервную копию за пределами репозитория. Чтобы Android принимал обновления поверх установленной версии, подписывайте их тем же ключом.
+
 ## Структура frontend/src
 
 | Слой FSD | Ответственность |
