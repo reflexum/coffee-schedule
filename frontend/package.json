@@ -46,7 +46,7 @@
     "@capacitor/cli": "9.2.0",
     "@eslint/js": "^10.0.1",
     "@feature-sliced/steiger-plugin": "^0.9.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@testing-library/jest-dom": "^8.0.0",
