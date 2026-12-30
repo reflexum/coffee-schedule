@@ -27,7 +27,7 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "9.2.0",
     "@capacitor/share": "^9.0.2",
-    "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource-variable/manrope": "^6.0.0",
     "@mantine/core": "^9.8.3",
     "@mantine/dates": "^9.8.3",
     "@mantine/form": "^9.8.3",
